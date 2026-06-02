@@ -92,7 +92,9 @@ else
     # Fallback manual partition
     ( [SVector(1,1,1) for b in 1:Nblocks], collect(0:Nblocks-1) )
 end
-const Iperiodic = (true, false, false)
+const Iperiodic_main = (false, false, false)
+const Iperiodic_cebl = (true, false, false)
+const Iperiodic = Iperiodic_main
 
 # ─── Flow control ───
 const test_case::String = "PipeFlow"
