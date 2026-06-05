@@ -40,9 +40,11 @@
             return f_upw
         end
         f_kep = KEP_Flux(UL_vec, UR_vec, nx, ny, nz)
-        return SVector{Ncons, FT}(ntuple(Val(Ncons)) do n
-            (one(FT) - lin_ϕ) * f_kep[n] + lin_ϕ * f_upw[n]
-        end)
+        a = one(FT) - lin_ϕ
+        b = lin_ϕ
+        return SVector{5, FT}((
+            a*f_kep[1]+b*f_upw[1], a*f_kep[2]+b*f_upw[2], a*f_kep[3]+b*f_upw[3],
+            a*f_kep[4]+b*f_upw[4], a*f_kep[5]+b*f_upw[5]))
     end
 end
 
@@ -77,9 +79,7 @@ end
 function Eigen_reconstruct_i(Q, U, ϕ, S, Fx, Areai, nxi, nyi, nzi, nxp, nyp, nzp,
                              stencil_arr, Δstencil_arr, lin_phi_arr,
                              stencil_R_arr, Δstencil_R_arr,
-                             ch_glm::FT=one(FT), mode::Int32=Int32(0),
-                             intf_ilo::Int32=Int32(-1), intf_ihi::Int32=Int32(-1),
-                             UL_save_ihi=nothing, UR_save_ilo=nothing)
+                             ch_glm::FT=one(FT), mode::Int32=Int32(0))
     i = (blockIdx().x - Int32(1)) * blockDim().x + threadIdx().x
     j = (blockIdx().y - Int32(1)) * blockDim().y + threadIdx().y
     k = (blockIdx().z - Int32(1)) * blockDim().z + threadIdx().z
@@ -96,8 +96,6 @@ function Eigen_reconstruct_i(Q, U, ϕ, S, Fx, Areai, nxi, nyi, nzi, nxp, nyp, nz
 
     # 3. 激波传感器
     @inbounds ϕx = max(ϕ[i-2, j, k], ϕ[i-1, j, k], ϕ[i, j, k], ϕ[i+1, j, k], ϕ[i+2, j, k], ϕ[i+3, j, k])
-
-
 
     # ...
     UL_final = MVector{Ncons, FT}(ntuple(_ -> zero(FT), Val(Ncons)))
@@ -306,14 +304,6 @@ function Eigen_reconstruct_i(Q, U, ϕ, S, Fx, Areai, nxi, nyi, nzi, nxp, nyp, nz
         for n = 1:Ncons; @inbounds UR_final[n] = U[i+1,j,k,n]; end
     end
 
-    # ── Save interface face values for flux sync ──
-    if intf_ihi > Int32(0) && i == intf_ihi && UL_save_ihi !== nothing
-        @inbounds for n = 1:Ncons; UL_save_ihi[j-NG, k-NG, n] = UL_final[n]; end
-    end
-    if intf_ilo > Int32(0) && i == intf_ilo && UR_save_ilo !== nothing
-        @inbounds for n = 1:Ncons; UR_save_ilo[j-NG, k-NG, n] = UR_final[n]; end
-    end
-
     # 4. 组装并计算通量
     UL_vec = SVector{Ncons, FT}(ntuple(n -> @inbounds(UL_final[n]), Val(Ncons))::NTuple{Ncons, FT})
     UR_vec = SVector{Ncons, FT}(ntuple(n -> @inbounds(UR_final[n]), Val(Ncons))::NTuple{Ncons, FT})
@@ -330,9 +320,7 @@ end
 function Eigen_reconstruct_j(Q, U, ϕ, S, Fy, Areaj, nxj, nyj, nzj, nxp, nyp, nzp,
                              stencil_arr, Δstencil_arr, lin_phi_arr,
                              stencil_R_arr, Δstencil_R_arr,
-                             ch_glm::FT, mode::Int32,
-                             intf_jlo::Int32=Int32(-1), intf_jhi::Int32=Int32(-1),
-                             UL_save_jhi=nothing, UR_save_jlo=nothing)
+                             ch_glm::FT, mode::Int32)
     i = (blockIdx().x - Int32(1)) * blockDim().x + threadIdx().x
     j = (blockIdx().y - Int32(1)) * blockDim().y + threadIdx().y
     k = (blockIdx().z - Int32(1)) * blockDim().z + threadIdx().z
@@ -350,8 +338,6 @@ function Eigen_reconstruct_j(Q, U, ϕ, S, Fy, Areaj, nxj, nyj, nzj, nxp, nyp, nz
 
     # 3. 激波传感器 (J 方向)
     @inbounds ϕx = max(ϕ[i, j-2, k], ϕ[i, j-1, k], ϕ[i, j, k], ϕ[i, j+1, k], ϕ[i, j+2, k], ϕ[i, j+3, k])
-
-
 
     # ...
     UL_final = MVector{Ncons, FT}(ntuple(_ -> zero(FT), Val(Ncons)))
@@ -568,14 +554,6 @@ function Eigen_reconstruct_j(Q, U, ϕ, S, Fy, Areaj, nxj, nyj, nzj, nxp, nyp, nz
         for n = 1:Ncons; @inbounds UR_final[n] = U[i,j+1,k,n]; end
     end
 
-    # ── Save interface face values for flux sync ──
-    if intf_jhi > Int32(0) && j == intf_jhi && UL_save_jhi !== nothing
-        @inbounds for n = 1:Ncons; UL_save_jhi[i-NG, k-NG, n] = UL_final[n]; end
-    end
-    if intf_jlo > Int32(0) && j == intf_jlo && UR_save_jlo !== nothing
-        @inbounds for n = 1:Ncons; UR_save_jlo[i-NG, k-NG, n] = UR_final[n]; end
-    end
-
     UL_vec = SVector{Ncons, FT}(ntuple(n -> @inbounds(UL_final[n]), Val(Ncons))::NTuple{Ncons, FT})
     UR_vec = SVector{Ncons, FT}(ntuple(n -> @inbounds(UR_final[n]), Val(Ncons))::NTuple{Ncons, FT})
     
@@ -591,9 +569,7 @@ end
 function Eigen_reconstruct_k(Q, U, ϕ, S, Fz, Areak, nxk, nyk, nzk, nxp, nyp, nzp,
                              stencil_arr, Δstencil_arr, lin_phi_arr,
                              stencil_R_arr, Δstencil_R_arr,
-                             ch_glm::FT, mode::Int32,
-                             intf_klo::Int32=Int32(-1), intf_khi::Int32=Int32(-1),
-                             UL_save_khi=nothing, UR_save_klo=nothing)
+                             ch_glm::FT, mode::Int32)
     i = (blockIdx().x - Int32(1)) * blockDim().x + threadIdx().x
     j = (blockIdx().y - Int32(1)) * blockDim().y + threadIdx().y
     k = (blockIdx().z - Int32(1)) * blockDim().z + threadIdx().z
@@ -611,8 +587,6 @@ function Eigen_reconstruct_k(Q, U, ϕ, S, Fz, Areak, nxk, nyk, nzk, nxp, nyp, nz
 
     # 3. 激波传感器 (K 方向)
     @inbounds ϕx = max(ϕ[i, j, k-2], ϕ[i, j, k-1], ϕ[i, j, k], ϕ[i, j, k+1], ϕ[i, j, k+2], ϕ[i, j, k+3])
-
-
 
     # ...
     UL_final = MVector{Ncons, FT}(ntuple(_ -> zero(FT), Val(Ncons)))
@@ -828,14 +802,6 @@ function Eigen_reconstruct_k(Q, U, ϕ, S, Fz, Areak, nxk, nyk, nzk, nxp, nyp, nz
         for n = 1:Ncons; @inbounds UR_final[n] = U[i,j,k+1,n]; end
     end
 
-    # ── Save interface face values for flux sync ──
-    if intf_khi > Int32(0) && k == intf_khi && UL_save_khi !== nothing
-        @inbounds for n = 1:Ncons; UL_save_khi[i-NG, j-NG, n] = UL_final[n]; end
-    end
-    if intf_klo > Int32(0) && k == intf_klo && UR_save_klo !== nothing
-        @inbounds for n = 1:Ncons; UR_save_klo[i-NG, j-NG, n] = UR_final[n]; end
-    end
-
     UL_vec = SVector{Ncons, FT}(ntuple(n -> @inbounds(UL_final[n]), Val(Ncons))::NTuple{Ncons, FT})
     UR_vec = SVector{Ncons, FT}(ntuple(n -> @inbounds(UR_final[n]), Val(Ncons))::NTuple{Ncons, FT})
     
@@ -850,9 +816,7 @@ end
 function Conser_reconstruct_i(Q, U, ϕ, S, Fx, Areai, nxi, nyi, nzi, nxp, nyp, nzp,
                               stencil_arr, Δstencil_arr, lin_phi_arr,
                               stencil_R_arr, Δstencil_R_arr,
-                              ch_glm::FT=one(FT), mode::Int32=Int32(0),
-                              intf_ilo::Int32=Int32(-1), intf_ihi::Int32=Int32(-1),
-                              UL_save_ihi=nothing, UR_save_ilo=nothing)
+                              ch_glm::FT=one(FT), mode::Int32=Int32(0))
     i = (blockIdx().x - Int32(1)) * blockDim().x + threadIdx().x
     j = (blockIdx().y - Int32(1)) * blockDim().y + threadIdx().y
     k = (blockIdx().z - Int32(1)) * blockDim().z + threadIdx().z
@@ -871,8 +835,6 @@ function Conser_reconstruct_i(Q, U, ϕ, S, Fx, Areai, nxi, nyi, nzi, nxp, nyp, n
 
     # 3. 激波传感器
     @inbounds ϕx = max(ϕ[i-2, j, k], ϕ[i-1, j, k], ϕ[i, j, k], ϕ[i+1, j, k], ϕ[i+2, j, k], ϕ[i+3, j, k])
-
-
 
     # ...
     UL_final = MVector{Ncons, FT}(ntuple(_ -> zero(FT), Val(Ncons)))
@@ -1065,14 +1027,6 @@ function Conser_reconstruct_i(Q, U, ϕ, S, Fx, Areai, nxi, nyi, nzi, nxp, nyp, n
         for n = 1:Ncons; @inbounds UR_final[n] = U[i+1,j,k,n]; end
     end
 
-    # ── Save interface face values for flux sync ──
-    if intf_ihi > Int32(0) && i == intf_ihi && UL_save_ihi !== nothing
-        @inbounds for n = 1:Ncons; UL_save_ihi[j-NG, k-NG, n] = UL_final[n]; end
-    end
-    if intf_ilo > Int32(0) && i == intf_ilo && UR_save_ilo !== nothing
-        @inbounds for n = 1:Ncons; UR_save_ilo[j-NG, k-NG, n] = UR_final[n]; end
-    end
-
     # 4. 组装并计算通量 (use Tuple construction to avoid StaticArray dynamic dispatch on GPU)
     UL_vec = SVector{Ncons, FT}(ntuple(n -> @inbounds(UL_final[n]), Val(Ncons))::NTuple{Ncons, FT})
     UR_vec = SVector{Ncons, FT}(ntuple(n -> @inbounds(UR_final[n]), Val(Ncons))::NTuple{Ncons, FT})
@@ -1089,9 +1043,7 @@ end
 function Conser_reconstruct_j(Q, U, ϕ, S, Fy, Areaj, nxj, nyj, nzj, nxp, nyp, nzp,
                               stencil_arr, Δstencil_arr, lin_phi_arr,
                               stencil_R_arr, Δstencil_R_arr,
-                              ch_glm::FT, mode::Int32,
-                              intf_jlo::Int32=Int32(-1), intf_jhi::Int32=Int32(-1),
-                              UL_save_jhi=nothing, UR_save_jlo=nothing)
+                              ch_glm::FT, mode::Int32)
     i = (blockIdx().x - Int32(1)) * blockDim().x + threadIdx().x
     j = (blockIdx().y - Int32(1)) * blockDim().y + threadIdx().y
     k = (blockIdx().z - Int32(1)) * blockDim().z + threadIdx().z
@@ -1109,8 +1061,6 @@ function Conser_reconstruct_j(Q, U, ϕ, S, Fy, Areaj, nxj, nyj, nzj, nxp, nyp, n
 
     # 3. 激波传感器
     @inbounds ϕy = max(ϕ[i, j-2, k], ϕ[i, j-1, k], ϕ[i, j, k], ϕ[i, j+1, k], ϕ[i, j+2, k], ϕ[i, j+3, k])
-
-
 
     UL_final = MVector{Ncons, FT}(ntuple(_ -> zero(FT), Val(Ncons)))
     UR_final = MVector{Ncons, FT}(ntuple(_ -> zero(FT), Val(Ncons)))
@@ -1281,14 +1231,6 @@ function Conser_reconstruct_j(Q, U, ϕ, S, Fy, Areaj, nxj, nyj, nzj, nxp, nyp, n
         for n = 1:Ncons; @inbounds UR_final[n] = U[i,j+1,k,n]; end
     end
 
-    # ── Save interface face values for flux sync ──
-    if intf_jhi > Int32(0) && j == intf_jhi && UL_save_jhi !== nothing
-        @inbounds for n = 1:Ncons; UL_save_jhi[i-NG, k-NG, n] = UL_final[n]; end
-    end
-    if intf_jlo > Int32(0) && j == intf_jlo && UR_save_jlo !== nothing
-        @inbounds for n = 1:Ncons; UR_save_jlo[i-NG, k-NG, n] = UR_final[n]; end
-    end
-
     # 4. 组装并计算通量
     UL_vec = SVector{Ncons, FT}(ntuple(n -> @inbounds(UL_final[n]), Val(Ncons))::NTuple{Ncons, FT})
     UR_vec = SVector{Ncons, FT}(ntuple(n -> @inbounds(UR_final[n]), Val(Ncons))::NTuple{Ncons, FT})
@@ -1308,9 +1250,7 @@ end
 function Conser_reconstruct_k(Q, U, ϕ, S, Fz, Areak, nxk, nyk, nzk, nxp, nyp, nzp,
                               stencil_arr, Δstencil_arr, lin_phi_arr,
                               stencil_R_arr, Δstencil_R_arr,
-                              ch_glm::FT, mode::Int32,
-                              intf_klo::Int32=Int32(-1), intf_khi::Int32=Int32(-1),
-                              UL_save_khi=nothing, UR_save_klo=nothing)
+                              ch_glm::FT, mode::Int32)
     i = (blockIdx().x - Int32(1)) * blockDim().x + threadIdx().x
     j = (blockIdx().y - Int32(1)) * blockDim().y + threadIdx().y
     k = (blockIdx().z - Int32(1)) * blockDim().z + threadIdx().z
@@ -1328,8 +1268,6 @@ function Conser_reconstruct_k(Q, U, ϕ, S, Fz, Areak, nxk, nyk, nzk, nxp, nyp, n
 
     # 3. 激波传感器
     @inbounds ϕz = max(ϕ[i, j, k-2], ϕ[i, j, k-1], ϕ[i, j, k], ϕ[i, j+1, k], ϕ[i, j+2, k], ϕ[i, j+3, k])
-
-
 
     UL_final = MVector{Ncons, FT}(ntuple(_ -> zero(FT), Val(Ncons)))
     UR_final = MVector{Ncons, FT}(ntuple(_ -> zero(FT), Val(Ncons)))
@@ -1497,14 +1435,6 @@ function Conser_reconstruct_k(Q, U, ϕ, S, Fz, Areak, nxk, nyk, nzk, nxp, nyp, n
     end
     if !(_ρR >= eps(FT)) || !(_eiR >= eps(FT)) || !isfinite(_ρR) || !isfinite(_eiR)
         for n = 1:Ncons; @inbounds UR_final[n] = U[i,j,k+1,n]; end
-    end
-
-    # ── Save interface face values for flux sync ──
-    if intf_khi > Int32(0) && k == intf_khi && UL_save_khi !== nothing
-        @inbounds for n = 1:Ncons; UL_save_khi[i-NG, j-NG, n] = UL_final[n]; end
-    end
-    if intf_klo > Int32(0) && k == intf_klo && UR_save_klo !== nothing
-        @inbounds for n = 1:Ncons; UR_save_klo[i-NG, j-NG, n] = UR_final[n]; end
     end
 
     # 4. 组装并计算通量
