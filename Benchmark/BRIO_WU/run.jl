@@ -7,6 +7,7 @@
 # γ = 2.0 (required for this test case!)
 
 # ─── Parse CLI ───
+const FT = Float64
 const PROFILE_STEPS = length(ARGS) >= 1 ? parse(Int, ARGS[1]) : 10000
 
 # ─── Debug/Runtime flags ───
@@ -27,6 +28,7 @@ const Ro_target::FT = zero(FT)
 const Tw::FT = FT(300.0)
 const Lx::FT = one(FT)
 const hit_forcing_A::FT = zero(FT)
+const weno_z::Bool = true
 
 # GPU backend
 using CUDA
