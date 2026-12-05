@@ -1,8 +1,7 @@
 using HDF5
-using LinearAlgebra
-using StaticArrays
 
 # --- Configuration ---
+const FT = Float64
 const NG::Int64 = 4
 const Nx::Int64 = 128
 const Ny::Int64 = 192
@@ -11,10 +10,6 @@ const Nz::Int64 = 4
 const Lx::FT = FT(2.0)
 const Ly::FT = FT(0.5)
 const Lz::FT = FT(0.1)
-
-const Nx_tot = Nx + 2*NG
-const Ny_tot = Ny + 2*NG
-const Nz_tot = Nz + 2*NG
 
 const Nx_nodes_tot = Nx + 1 + 2*NG
 const Ny_nodes_tot = Ny + 1 + 2*NG
@@ -27,13 +22,11 @@ function stretch(yi_norm, H, b)
     return H * (one(FT) + (tanh(b * (yi_norm - one(FT))) / tanh(b)))
 end
 
-function generate_bl_mesh()
+function generate_bl_mesh(out_dir::AbstractString=joinpath(@__DIR__, "bl_mesh"))
     println("Generating Flat Plate Boundary Layer Mesh ($Nx x $Ny x $Nz)...")
     
-    x_nodes = collect(range(zero(FT), Lx, length=Nx+1))
     y_nodes_uniform = collect(range(zero(FT), one(FT), length=Ny+1))
     y_nodes = [stretch(yi, Ly, beta) for yi in y_nodes_uniform]
-    z_nodes = collect(range(zero(FT), Lz, length=Nz+1))
 
     x = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot)
     y = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot)
@@ -57,50 +50,55 @@ function generate_bl_mesh()
         z[i_g, j_g, k_g] = (k-1) * dz
     end
 
-    Areai = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot); nxi = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot); nyi = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot); nzi = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot)
-    Areaj = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot); nxj = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot); nyj = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot); nzj = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot)
-    Areak = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot); nxk = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot); nyk = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot); nzk = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot)
-    Vol = zeros(FT, Nx_nodes_tot, Ny_nodes_tot, Nz_nodes_tot)
-
-    @inbounds for k_g ∈ 1:Nz_nodes_tot-1, j_g ∈ 1:Ny_nodes_tot-1, i_g ∈ 1:Nx_nodes_tot-1
-        dy_j = y[i_g, j_g+1, k_g] - y[i_g, j_g, k_g]
-        Areai[i_g, j_g, k_g] = dy_j * dz; nxi[i_g, j_g, k_g] = 1.0
-        Areaj[i_g, j_g, k_g] = dx * dz; nyj[i_g, j_g, k_g] = 1.0
-        Areak[i_g, j_g, k_g] = dx * dy_j; nzk[i_g, j_g, k_g] = 1.0
-        Vol[i_g, j_g, k_g] = one(FT) / (dx*dy_j*dz)
-    end
-    # Boundary faces for i+1, j+1, k+1 are needed too
-    @inbounds for k_g ∈ 1:Nz_nodes_tot, j_g ∈ 1:Ny_nodes_tot, i_g ∈ 1:Nx_nodes_tot
-        if i_g == Nx_nodes_tot; dy_j = y[i_g, j_g+1 < Ny_nodes_tot ? j_g+1 : j_g, k_g] - y[i_g, j_g, k_g]
-            Areai[i_g, j_g, k_g] = dy_j * dz; nxi[i_g, j_g, k_g] = 1.0
-        end
-        if j_g == Ny_nodes_tot # Top
-            Areaj[i_g, j_g, k_g] = dx * dz; nyj[i_g, j_g, k_g] = 1.0
-        end
-        if k_g == Nz_nodes_tot
-            Areak[i_g, j_g, k_g] = dx * (y[i_g, j_g+1 < Ny_nodes_tot ? j_g+1 : j_g, k_g] - y[i_g, j_g, k_g]); nzk[i_g, j_g, k_g] = 1.0
-        end
-    end
-
-    mkpath("MESH")
-    h5open("MESH/bl_metrics.h5", "w") do file
-        file["Areai"] = Areai; file["nxi"] = nxi; file["nyi"] = nyi; file["nzi"] = nzi
-        file["Areaj"] = Areaj; file["nxj"] = nxj; file["nyj"] = nyj; file["nzj"] = nzj
-        file["Areak"] = Areak; file["nxk"] = nxk; file["nyk"] = nyk; file["nzk"] = nzk
-        file["Vol"] = Vol
-    end
-
+    mkpath(out_dir)
     coords = zeros(FT, 3, Nx+1, Ny+1, Nz+1)
     coords[1, :, :, :] = x[1+NG:Nx+1+NG, 1+NG:Ny+1+NG, 1+NG:Nz+1+NG]
     coords[2, :, :, :] = y[1+NG:Nx+1+NG, 1+NG:Ny+1+NG, 1+NG:Nz+1+NG]
     coords[3, :, :, :] = z[1+NG:Nx+1+NG, 1+NG:Ny+1+NG, 1+NG:Nz+1+NG]
-    
-    h5open("MESH/bl_mesh.h5", "w") do file
-        file["NG"] = NG; file["Nx"] = Nx; file["Ny"] = Ny; file["Nz"] = Nz
+
+    tmp_mesh = joinpath(out_dir, ".mesh_b0.h5.tmp.$(getpid())")
+    h5open(tmp_mesh, "w") do file
+        file["NG"] = Int32(NG); file["Nx"] = Int32(Nx); file["Ny"] = Int32(Ny); file["Nz"] = Int32(Nz)
         file["coords"] = coords
+        file["x"] = coords[1, :, :, :]
+        file["y"] = coords[2, :, :, :]
+        file["z"] = coords[3, :, :, :]
+    end
+    mv(tmp_mesh, joinpath(out_dir, "mesh_b0.h5"); force=true)
+
+    gamma = 1.4
+    rg = 287.0
+    t_inf = 300.0
+    p_inf = 101325.0
+    ma_inf = 2.0
+    rho_inf = p_inf / (rg * t_inf)
+    u_inf = ma_inf * sqrt(gamma * rg * t_inf)
+    bc_params = zeros(Float64, 1, 6, 20)
+    bc_params[:, :, 1] .= 300.0
+    for face in (1, 4)
+        bc_params[1, face, 3] = rho_inf
+        bc_params[1, face, 4] = u_inf
+        bc_params[1, face, 5] = 0.0
+        bc_params[1, face, 6] = 0.0
+        bc_params[1, face, 7] = p_inf
     end
 
-    println("BL mesh and metrics fixed!")
+    tmp_conn = joinpath(out_dir, ".block_connectivity.h5.tmp.$(getpid())")
+    h5open(tmp_conn, "w") do file
+        file["Nblocks"] = Int32(1)
+        file["Nx_b"] = Int32[Nx]
+        file["Ny_b"] = Int32[Ny]
+        file["Nz_b"] = Int32[Nz]
+        file["face_bc"] = reshape(Int32[3, 4, 1, 10, 2, 2], 1, 6)
+        file["bc_params"] = bc_params
+        file["connectivity"] = zeros(Int32, 0, 6)
+    end
+    mv(tmp_conn, joinpath(out_dir, "block_connectivity.h5"); force=true)
+
+    println("BL multiblock mesh generated in $(out_dir)!")
+    return out_dir
 end
 
-generate_bl_mesh()
+if abspath(PROGRAM_FILE) == abspath(@__FILE__)
+    generate_bl_mesh()
+end

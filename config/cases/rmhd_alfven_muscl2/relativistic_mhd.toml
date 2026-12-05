@@ -1,0 +1,17 @@
+[numerics]
+cfl = 0.2
+density_floor = 0.0
+order = 2
+pressure_floor = 0.0
+riemann = "hll"
+
+[physics]
+ct = true
+equations = "RMHD"
+gamma = 1.6666666666666667
+
+[structured.parameters]
+rmhd_bx = 1.0
+rmhd_density = 1.0
+rmhd_pressure = 1.0
+rmhd_wave_amplitude = 0.5

@@ -1,0 +1,53 @@
+initializer = "Hartmann"
+name = "hartmann"
+
+[backend]
+device = "rocm"
+mesh_type = "structured"
+
+[environment]
+HDF5_USE_FILE_LOCKING = "FALSE"
+
+[mesh]
+kind = "hdf5"
+path = "Benchmark/HARTMANN/MESH"
+
+[modules]
+enabled = ["hydro", "viscous_turbulence", "electromagnetics", "resistive_mhd", "implicit_solver", "flow_control_sources", "diagnostics_monitors"]
+
+[output]
+directory = "Benchmark/HARTMANN/PLT"
+write = true
+
+[parallel]
+enabled = true
+gpu_aware = false
+partitioner = "auto"
+
+[structured]
+extensions = []
+ghost_width = 4
+periodic = [true, false, true]
+precision = "float64"
+
+    [structured.parameters]
+    LTS = false
+    Lx = 1.0
+    Ma_target = 0.1
+    R0 = 1.0
+    Re_target = 2.3664319134764895
+    adaptive_dt = true
+    cache_metrics = true
+    chk_out = false
+    dt = 0.001
+    gpu_vram_gb = 16.0
+    nthreads = [8, 4, 8]
+    nthreads2 = [16, 8, 8]
+    plt_xdmf = true
+    restart = "none"
+    step_chk = 5000
+
+[time]
+final_time = 1000.0
+max_steps = 80000
+output_interval = 10000

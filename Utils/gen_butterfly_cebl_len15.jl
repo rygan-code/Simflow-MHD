@@ -27,23 +27,12 @@ function main_cebl_len15()
     mkpath(out_dir)
     max_dr_outer = 0.00035 * (1024.0 / Nx_base)
 
-    blocks_data = []
-    push!(blocks_data, generate_block0(Nx_b, Ny_b0, Nz_b0))
-    push!(blocks_data, generate_block1(Nx_b, Ny_b0, Nz_b0, N_rad, max_dr_outer))
-    push!(blocks_data, generate_block2(Nx_b, Ny_b0, Nz_b0, N_rad, max_dr_outer))
-    push!(blocks_data, generate_block3(Nx_b, Ny_b0, Nz_b0, N_rad, max_dr_outer))
-    push!(blocks_data, generate_block4(Nx_b, Ny_b0, Nz_b0, N_rad, max_dr_outer))
+    blocks_data, ir_lock = generate_butterfly_blocks(
+        Nx_b, Ny_b0, Nz_b0, N_rad, max_dr_outer; Lx_val=Lx_override,
+    )
+    audit_butterfly_mesh_quality(blocks_data; dr_outer=max_dr_outer, ir_lock=ir_lock, verbose=true)
 
-    # Rescale x coordinates: [0, Lx] → [0, Lx_override]
-    for i in 1:5
-        x, y, z, Nx, Ny, Nz = blocks_data[i]
-        x .*= scale
-        blocks_data[i] = (x, y, z, Nx, Ny, Nz)
-    end
-
-    # Build interpolation weights (uses rescaled coordinates)
-
-    # Write mesh HDF5 files
+    # Write mesh HDF5 files (Float64)
     for bid in 0:4
         x, y, z, Nx, Ny, Nz = blocks_data[bid + 1]
         h5open(joinpath(out_dir, "mesh_b$bid.h5"), "w") do f
@@ -51,12 +40,12 @@ function main_cebl_len15()
             f["Nx"] = Int64(Nx)
             f["Ny"] = Int64(Ny)
             f["Nz"] = Int64(Nz)
-            f["coords"] = Float32.(cat(reshape(x, (1, size(x)...)),
+            f["coords"] = Float64.(cat(reshape(x, (1, size(x)...)),
                                        reshape(y, (1, size(y)...)),
                                        reshape(z, (1, size(z)...)), dims=1))
-            f["x"] = Float32.(x)
-            f["y"] = Float32.(y)
-            f["z"] = Float32.(z)
+            f["x"] = Float64.(x)
+            f["y"] = Float64.(y)
+            f["z"] = Float64.(z)
         end
     end
 

@@ -4,7 +4,7 @@
 #SBATCH -N 1
 #SBATCH --gres=dcu:1
 #SBATCH --ntasks-per-node=1
-#SBATCH -p <partition>
+#SBATCH -p kshdnormal
 #SBATCH -o slurm-out
 #SBATCH -e slurm-err
 

@@ -1,15 +1,20 @@
 # =============================================================================
-# convert_plot3d.jl — Convert Plot3D / Pointwise mesh to Flame3D HDF5 format
+# convert_plot3d.jl — Convert Plot3D / Pointwise mesh to Simflow HDF5 format
 #
 # Usage:
 #   julia convert_plot3d.jl <grid_file.xyz> <config_file.toml>
 #
 # Reads a multi-block Plot3D grid file and a TOML config describing
 # connectivity + boundary conditions, then outputs:
-#   MESH/mesh_b*.h5           — coordinates (with ghost cells)
-#   MESH/metrics_b*.h5        — FVM face areas, normals, cell volumes
-#   MESH/block_connectivity.h5 — connectivity, reverse_tan, face_bc
+#   MESH/mesh_b*.h5           — interior nodes (solver expands ghost coords at runtime)
+#   MESH/block_connectivity.h5 — connectivity, reverse_tan, axis_map, face_bc, bc_params
 #   MESH/interp_weights.h5    — bilinear interpolation weights for ghost cells
+#
+# NOTE: The solver no longer consumes `metrics_b*.h5`. Face areas, normals and
+# cell volumes are re-derived at runtime by the SCMM/CMD6 metric pipeline in
+# src/mesh/structured/structured_ghost_coordinates.jl (compute_fvm_metrics_runtime). This
+# converter therefore only *sanity-checks* the geometry with that same pipeline
+# and never writes a legacy `metrics_b*.h5` artifact.
 #
 # Config file format (TOML):
 # ─────────────────────────────
@@ -37,11 +42,26 @@ using LinearAlgebra, HDF5, Printf
 import TOML
 
 if !isdefined(@__MODULE__, :StructuredFaceFrame)
-    include(joinpath(@__DIR__, "..", "src", "core", "structured_interface_transform.jl"))
+    include(joinpath(@__DIR__, "..", "src", "mesh", "topology", "structured_interface_transform.jl"))
+end
+if !isdefined(@__MODULE__, :structured_connectivity_axis_map)
+    include(joinpath(@__DIR__, "structured_connectivity_metadata.jl"))
+end
+
+# ─── SCMM/runtime metric pipeline (single source of truth) ───
+# The structured solver computes FVM metrics at runtime with the SCMM/CMD6
+# pipeline. Reuse that implementation here instead of maintaining a second
+# four-point cross-product / Jacobian algorithm that produced stale
+# `metrics_b*.h5` artifacts (see header note).
+if !isdefined(@__MODULE__, :MetricCoordinates)
+    include(joinpath(@__DIR__, "..", "src", "mesh", "structured", "structured_ghost_coordinates.jl"))
+end
+if !isdefined(@__MODULE__, :FT)
+    const FT = Float64
 end
 
 # ─── Shared BC Constants ───
-include(joinpath(@__DIR__, "..", "src", "core", "boundary_types.jl"))
+include(joinpath(@__DIR__, "..", "src", "physics", "boundary_conditions", "boundary_types.jl"))
 
 # Mapping from TOML bc_params key names to BCP slot indices
 const BCP_KEY_MAP = Dict{String, Int}(
@@ -208,82 +228,23 @@ function add_ghost_cells(x_in, y_in, z_in, Nx, Ny, Nz, NG)
         end
     end
     
-    return Float32.(x), Float32.(y), Float32.(z)
+    # Return Float64: ghost-extended coordinates feed the SCMM metric pipeline,
+    # so they must not be rounded to Float32 before the geometry sanity check.
+    # The mesh writer below explicitly casts interior nodes to Float32.
+    return x, y, z
 end
 
 # =============================================================================
-# 3. FVM Metrics (reused from gen_butterfly_fvm.jl)
+# 3. FVM Metrics — SCMM/runtime pipeline (reused, not reimplemented)
+#
+# Delegates to the structured solver's compute_fvm_metrics_runtime
+# (src/mesh/structured/structured_ghost_coordinates.jl): SCMM CMD6 edge potentials,
+# divergence-theorem volumes, degenerate-face/cell validation. The converter
+# only sanity-checks the geometry; the solver re-derives the authoritative
+# metrics at runtime (and caches them under metrics_cache_* filenames).
 # =============================================================================
 function compute_fvm_metrics(x, y, z, Nx, Ny, Nz, NG)
-    Nx_nodes_tot = Nx + 2NG + 1; Ny_nodes_tot = Ny + 2NG + 1; Nz_nodes_tot = Nz + 2NG + 1
-    Nx_cells_tot = Nx + 2NG;     Ny_cells_tot = Ny + 2NG;     Nz_cells_tot = Nz + 2NG
-    
-    Ai  = zeros(FT, Nx_nodes_tot, Ny_cells_tot, Nz_cells_tot)
-    nxi = zeros(FT, Nx_nodes_tot, Ny_cells_tot, Nz_cells_tot)
-    nyi = zeros(FT, Nx_nodes_tot, Ny_cells_tot, Nz_cells_tot)
-    nzi = zeros(FT, Nx_nodes_tot, Ny_cells_tot, Nz_cells_tot)
-    
-    Aj  = zeros(FT, Nx_cells_tot, Ny_nodes_tot, Nz_cells_tot)
-    nxj = zeros(FT, Nx_cells_tot, Ny_nodes_tot, Nz_cells_tot)
-    nyj = zeros(FT, Nx_cells_tot, Ny_nodes_tot, Nz_cells_tot)
-    nzj = zeros(FT, Nx_cells_tot, Ny_nodes_tot, Nz_cells_tot)
-    
-    Ak  = zeros(FT, Nx_cells_tot, Ny_cells_tot, Nz_nodes_tot)
-    nxk = zeros(FT, Nx_cells_tot, Ny_cells_tot, Nz_nodes_tot)
-    nyk = zeros(FT, Nx_cells_tot, Ny_cells_tot, Nz_nodes_tot)
-    nzk = zeros(FT, Nx_cells_tot, Ny_cells_tot, Nz_nodes_tot)
-    
-    V = zeros(FT, Nx_cells_tot, Ny_cells_tot, Nz_cells_tot)
-    
-    # i-face normals
-    for k in 1:Nz_cells_tot, j in 1:Ny_cells_tot, i in 1:Nx_nodes_tot
-        v1 = [x[i,j+1,k+1]-x[i,j,k], y[i,j+1,k+1]-y[i,j,k], z[i,j+1,k+1]-z[i,j,k]]
-        v2 = [x[i,j,k+1]-x[i,j+1,k], y[i,j,k+1]-y[i,j+1,k], z[i,j,k+1]-z[i,j+1,k]]
-        n = 0.5 * cross(v1, v2)
-        Ai[i,j,k] = FT(norm(n)) + FT(1e-20)
-        nxi[i,j,k] = FT(n[1]) / Ai[i,j,k]
-        nyi[i,j,k] = FT(n[2]) / Ai[i,j,k]
-        nzi[i,j,k] = FT(n[3]) / Ai[i,j,k]
-    end
-    
-    # j-face normals (negated)
-    for k in 1:Nz_cells_tot, j in 1:Ny_nodes_tot, i in 1:Nx_cells_tot
-        v1 = [x[i+1,j,k+1]-x[i,j,k], y[i+1,j,k+1]-y[i,j,k], z[i+1,j,k+1]-z[i,j,k]]
-        v2 = [x[i,j,k+1]-x[i+1,j,k], y[i,j,k+1]-y[i+1,j,k], z[i,j,k+1]-z[i+1,j,k]]
-        n = 0.5 * cross(v1, v2)
-        Aj[i,j,k] = FT(norm(n)) + FT(1e-20)
-        nxj[i,j,k] = -FT(n[1]) / Aj[i,j,k]
-        nyj[i,j,k] = -FT(n[2]) / Aj[i,j,k]
-        nzj[i,j,k] = -FT(n[3]) / Aj[i,j,k]
-    end
-    
-    # k-face normals
-    for k in 1:Nz_nodes_tot, j in 1:Ny_cells_tot, i in 1:Nx_cells_tot
-        v1 = [x[i+1,j+1,k]-x[i,j,k], y[i+1,j+1,k]-y[i,j,k], z[i+1,j+1,k]-z[i,j,k]]
-        v2 = [x[i,j+1,k]-x[i+1,j,k], y[i,j+1,k]-y[i+1,j,k], z[i,j+1,k]-z[i+1,j,k]]
-        n = 0.5 * cross(v1, v2)
-        Ak[i,j,k] = FT(norm(n)) + FT(1e-20)
-        nxk[i,j,k] = FT(n[1]) / Ak[i,j,k]
-        nyk[i,j,k] = FT(n[2]) / Ak[i,j,k]
-        nzk[i,j,k] = FT(n[3]) / Ak[i,j,k]
-    end
-    
-    # Cell volumes (stored as 1/Vol)
-    for k in 1:Nz_cells_tot, j in 1:Ny_cells_tot, i in 1:Nx_cells_tot
-        dxdξ = 0.25*(x[i+1,j,k]+x[i+1,j+1,k]+x[i+1,j,k+1]+x[i+1,j+1,k+1]-x[i,j,k]-x[i,j+1,k]-x[i,j,k+1]-x[i,j+1,k+1])
-        dydξ = 0.25*(y[i+1,j,k]+y[i+1,j+1,k]+y[i+1,j,k+1]+y[i+1,j+1,k+1]-y[i,j,k]-y[i,j+1,k]-y[i,j,k+1]-y[i,j+1,k+1])
-        dzdξ = 0.25*(z[i+1,j,k]+z[i+1,j+1,k]+z[i+1,j,k+1]+z[i+1,j+1,k+1]-z[i,j,k]-z[i,j+1,k]-z[i,j,k+1]-z[i,j+1,k+1])
-        dxdη = 0.25*(x[i,j+1,k]+x[i+1,j+1,k]+x[i,j+1,k+1]+x[i+1,j+1,k+1]-x[i,j,k]-x[i+1,j,k]-x[i,j,k+1]-x[i+1,j,k+1])
-        dydη = 0.25*(y[i,j+1,k]+y[i+1,j+1,k]+y[i,j+1,k+1]+y[i+1,j+1,k+1]-y[i,j,k]-y[i+1,j,k]-y[i,j,k+1]-y[i+1,j,k+1])
-        dzdη = 0.25*(z[i,j+1,k]+z[i+1,j+1,k]+z[i,j+1,k+1]+z[i+1,j+1,k+1]-z[i,j,k]-z[i+1,j,k]-z[i,j,k+1]-z[i+1,j,k+1])
-        dxdζ = 0.25*(x[i,j,k+1]+x[i+1,j,k+1]+x[i,j+1,k+1]+x[i+1,j+1,k+1]-x[i,j,k]-x[i+1,j,k]-x[i,j+1,k]-x[i+1,j+1,k])
-        dydζ = 0.25*(y[i,j,k+1]+y[i+1,j,k+1]+y[i,j+1,k+1]+y[i+1,j+1,k+1]-y[i,j,k]-y[i+1,j,k]-y[i,j+1,k]-y[i+1,j+1,k])
-        dzdζ = 0.25*(z[i,j,k+1]+z[i+1,j,k+1]+z[i,j+1,k+1]+z[i+1,j+1,k+1]-z[i,j,k]-z[i+1,j,k]-z[i,j+1,k]-z[i+1,j+1,k])
-        vol = abs(dxdξ*(dydη*dzdζ - dydζ*dzdη) - dxdη*(dydξ*dzdζ - dydζ*dzdξ) + dxdζ*(dydξ*dzdη - dydη*dzdξ))
-        V[i,j,k] = one(FT) / (FT(vol) + FT(1e-30))
-    end
-    
-    return Ai, nxi, nyi, nzi, Aj, nxj, nyj, nzj, Ak, nxk, nyk, nzk, V
+    return compute_fvm_metrics_runtime(x, y, z, Nx, Ny, Nz, NG)
 end
 
 # =============================================================================
@@ -420,7 +381,7 @@ end
 # =============================================================================
 function convert_mesh(grid_file, config_file)
     println("=" ^ 60)
-    println("  Flame3D Plot3D → HDF5 Converter")
+    println("  Simflow Plot3D → HDF5 Converter")
     println("=" ^ 60)
     
     # ─── Read config ───
@@ -450,7 +411,7 @@ function convert_mesh(grid_file, config_file)
         x, y, z = add_ghost_cells(x_raw, y_raw, z_raw, Nx, Ny, Nz, NG)
         push!(blocks_data, (x, y, z, Nx, Ny, Nz))
         
-        println("  Computing FVM metrics...")
+        println("  Sanity-checking geometry with SCMM runtime metric pipeline...")
         Ai, nxi, nyi, nzi, Aj, nxj, nyj, nzj, Ak, nxk, nyk, nzk, V = compute_fvm_metrics(x, y, z, Nx, Ny, Nz, NG)
         
         # Check for bad volumes
@@ -480,14 +441,10 @@ function convert_mesh(grid_file, config_file)
             f["z"] = Float32.(z_real)
         end
         
-        # Write metrics HDF5
-        h5open("MESH/metrics_b$bid.h5", "w") do f
-            f["Areai"] = Ai; f["nxi"] = nxi; f["nyi"] = nyi; f["nzi"] = nzi
-            f["Areaj"] = Aj; f["nxj"] = nxj; f["nyj"] = nyj; f["nzj"] = nzj
-            f["Areak"] = Ak; f["nxk"] = nxk; f["nyk"] = nyk; f["nzk"] = nzk
-            f["Vol"] = V
-        end
-        println("  Wrote mesh_b$bid.h5, metrics_b$bid.h5")
+        # NOTE: face areas/normals/volumes are NOT written to metrics_b*.h5.
+        # The solver re-derives them at runtime via the SCMM pipeline and
+        # caches them under metrics_cache_* filenames in the mesh directory.
+        println("  Wrote mesh_b$bid.h5")
     end
     
     # ─── Parse connectivity ───
@@ -594,14 +551,16 @@ function convert_mesh(grid_file, config_file)
     println("=" ^ 60)
 end
 
-# ─── Entry point ───
-if length(ARGS) >= 2
-    convert_mesh(ARGS[1], ARGS[2])
-elseif length(ARGS) == 1
-    # Default config name
-    convert_mesh(ARGS[1], replace(ARGS[1], r"\.\w+$" => ".toml"))
-else
-    println("Usage: julia convert_plot3d.jl <grid.xyz> <config.toml>")
-    println()
-    println("See header comments for config file format.")
+# ─── Entry point (only when executed directly; safe to include() as a library) ───
+if abspath(PROGRAM_FILE) == @__FILE__
+    if length(ARGS) >= 2
+        convert_mesh(ARGS[1], ARGS[2])
+    elseif length(ARGS) == 1
+        # Default config name
+        convert_mesh(ARGS[1], replace(ARGS[1], r"\.\w+$" => ".toml"))
+    else
+        println("Usage: julia convert_plot3d.jl <grid.xyz> <config.toml>")
+        println()
+        println("See header comments for config file format.")
+    end
 end

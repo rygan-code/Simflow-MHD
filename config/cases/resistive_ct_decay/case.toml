@@ -1,0 +1,58 @@
+initializer = "ResistiveCTDecay"
+name = "resistive_ct_decay"
+
+[backend]
+device = "cuda"
+mesh_type = "structured"
+
+[environment]
+HDF5_USE_FILE_LOCKING = "FALSE"
+
+[mesh]
+kind = "hdf5"
+path = "Benchmark/RESISTIVE_CT_DECAY/MESH"
+
+[modules]
+enabled = ["hydro", "electromagnetics", "resistive_mhd", "diagnostics_monitors"]
+
+[output]
+directory = "Benchmark/RESISTIVE_CT_DECAY"
+write = false
+
+[parallel]
+enabled = true
+gpu_aware = false
+partitioner = "auto"
+
+[structured]
+extensions = ["config/extensions/resistive_ct_decay.jl"]
+ghost_width = 6
+periodic = [true, true, true]
+precision = "float64"
+
+    [structured.parameters]
+    LTS = false
+    Lx = 1.0
+    Ma_target = 0.1
+    R0 = 0.5
+    Re_target = 1000.0
+    adaptive_dt = false
+    cache_metrics = false
+    chk_out = false
+    decay_amplitude = 0.00011209982432795858
+    decay_max_amplitude_relative = 0.03
+    decay_max_divb = 1.0e-11
+    decay_max_heating_closure = 0.03
+    decay_max_total_relative = 1.0e-10
+    dt = 0.00025
+    gpu_vram_gb = 8.0
+    nthreads = [8, 4, 4]
+    nthreads2 = [8, 8, 4]
+    plt_xdmf = false
+    restart = "none"
+    step_chk = 400
+
+[time]
+final_time = 100.0
+max_steps = 400
+output_interval = 400

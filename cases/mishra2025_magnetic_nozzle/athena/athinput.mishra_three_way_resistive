@@ -1,0 +1,67 @@
+<comment>
+problem   = Mishra paper B0=0.1 T uniform-resistive comparison
+configure = -b -sts --prob=mishra_athena --flux=hlld --nghost=2
+
+<job>
+problem_id = MishraAthenaB01ResistiveMatched
+
+<output1>
+file_type  = hst
+dt         = 2.5807645e-10
+
+<output2>
+file_type  = vtk
+variable   = prim
+dt         = 5.1615290e-9
+
+<time>
+cfl_number = 0.25
+nlim       = 20000
+tlim       = 5.1615290e-9
+integrator = rk3
+sts_integrator = rkl2
+sts_max_dt_ratio = -1.0
+xorder     = 2
+ncycle_out = 100
+
+<mesh>
+nx1        = 220
+x1min      = 0.0
+x1max      = 1.25e-3
+ix1_bc     = user
+ox1_bc     = outflow
+
+nx2        = 220
+x2min      = 0.0
+x2max      = 1.25e-3
+ix2_bc     = reflecting
+ox2_bc     = outflow
+
+nx3        = 2
+x3min      = 0.0
+x3max      = 5.681818181818182e-6
+ix3_bc     = periodic
+ox3_bc     = periodic
+
+num_threads = 1
+
+<meshblock>
+nx1 = 220
+nx2 = 220
+nx3 = 2
+
+<hydro>
+gamma      = 1.6666666666666667
+dfloor     = 2.0563912e-17
+pfloor     = 2.4833738e-10
+
+<problem>
+rho0       = 2.0563912e-5
+p0         = 248.33737823682816
+ujet       = 5268.0
+rin        = 6.25e-5
+b0_si      = 0.1
+coil_center = 0.0
+coil_radius = 1.25e-4
+coil_length = 2.0e-5
+eta_ohm    = 7.957747154594767

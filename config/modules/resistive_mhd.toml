@@ -1,0 +1,11 @@
+# Canonical module control template: resistive_mhd
+# Ohmic magnetic resistivity, RKL2-Strang integrator, and internal-energy resistive heating ledger.
+
+[physics]
+resistive = true
+resistivity = 1.0e-3
+
+[structured.parameters]
+ct_resistive_integrator = "explicit"
+ct_resistive_internal_energy_ledger = false
+ct_resistive_hodge_compatible = false

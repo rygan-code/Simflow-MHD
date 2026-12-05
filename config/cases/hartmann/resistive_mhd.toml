@@ -1,0 +1,3 @@
+[physics]
+resistive = true
+resistivity = 0.1

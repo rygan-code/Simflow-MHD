@@ -22,8 +22,8 @@ def plot_spod_spectrum(m_arr, f_arr, spectrum, out_path, title="SPOD Spectrum",
     fig, ax = plt.subplots(figsize=(10, 6))
 
     # 限制范围
-    m_mask = m_arr <= (m_max if m_max else len(m_arr))
-    f_mask = np.abs(f_arr) <= (f_max if f_max else np.max(np.abs(f_arr)))
+    m_mask = np.ones(len(m_arr), dtype=bool) if m_max is None else m_arr <= m_max
+    f_mask = np.ones(len(f_arr), dtype=bool) if f_max is None else np.abs(f_arr) <= f_max
 
     spec_show = spectrum[m_mask][:, f_mask]
     m_show = m_arr[m_mask]
@@ -97,8 +97,8 @@ def plot_transfer_matrix(T, modes, out_path, title="Energy Transfer Matrix"):
     vmax = np.abs(T).max() + 1e-30
     im = ax.imshow(T, cmap="RdBu_r", vmin=-vmax, vmax=vmax, origin="lower",
                    extent=[modes[0]-0.5, modes[-1]+0.5, modes[0]-0.5, modes[-1]+0.5])
-    ax.set_xlabel("Mode j (output)")
-    ax.set_ylabel("Mode i (input)")
+    ax.set_xlabel("Donor mode j")
+    ax.set_ylabel("Receiver mode i")
     ax.set_title(title)
     ax.set_xticks(modes)
     ax.set_yticks(modes)
@@ -123,7 +123,8 @@ def plot_axial_transport(results, x_grid, out_path, m_show=[0, 1, 2],
         for name, res in results.items():
             F = res["F_profile"]
             if m < F.shape[0]:
-                ax.plot(x_grid, F[m, :], label=name, color=colors.get(name, None))
+                axial = res.get("x_grid", x_grid)
+                ax.plot(axial, F[m, :], label=name, color=colors.get(name, None))
         ax.set_xlabel("Axial x [m]")
         ax.set_ylabel("F_adv,m(x)")
         ax.set_title(f"m={m}")

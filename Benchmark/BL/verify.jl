@@ -4,7 +4,10 @@ using Printf
 @isdefined(benchmark_plt_steps) ||
     include(joinpath(@__DIR__, "..", "benchmark_io.jl"))
 
-function verify_bl(; plt_dir="PLT", mesh_path=joinpath(@__DIR__, "bl_mesh.h5"))
+function verify_bl(; plt_dir="PLT",
+    mesh_path=isfile(joinpath(@__DIR__, "bl_mesh", "mesh_b0.h5")) ?
+        joinpath(@__DIR__, "bl_mesh", "mesh_b0.h5") :
+        joinpath(@__DIR__, "bl_mesh.h5"))
     latest = latest_benchmark_plt_file(plt_dir, 0)
     latest === nothing && return false
     _, output_path = latest

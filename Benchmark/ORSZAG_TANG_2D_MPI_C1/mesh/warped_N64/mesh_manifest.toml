@@ -1,0 +1,9 @@
+mesh_kind = "two_block_periodic_warped"
+nx_per_block = 64
+ny_per_block = 32
+nz_per_block = 8
+ng = 4
+warp_a = 0.45
+warp_b = 0.45
+warp_c = 0.12
+period = 6.283185307179586

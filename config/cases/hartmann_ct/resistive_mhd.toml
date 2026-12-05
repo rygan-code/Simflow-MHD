@@ -1,0 +1,6 @@
+[physics]
+resistive = true
+resistivity = 0.1
+
+[structured.parameters]
+ct_resistive_integrator = "rkl2_strang"

@@ -23,9 +23,12 @@
 
 由于网格体积较大（包含网格度量参数，HDF5），通常你需要预先在 `MESH/` 下准备好相对应的网格文件：
 - `mesh_b0.h5` ~ `mesh_b4.h5`
-- `metrics_b0.h5` ~ `metrics_b4.h5`
 - `block_connectivity.h5`
 - `interp_weights.h5`
+
+> **注意：** 面面积/法向/体积度量不再以 `metrics_b*.h5` 文件形式读取；solver 在运行时由
+> SCMM/CMD6 度量管线（`src/mesh/structured/structured_ghost_coordinates.jl`）从 `mesh_b*.h5` 坐标
+> 派生并缓存为 `metrics_cache_*.h5`，因此无需再准备旧格式的 `metrics_b*.h5`。
 
 ### 1. 快速载入并运行
 
@@ -37,7 +40,7 @@ julia benchmark.jl setup PIPEFLOW
 mpirun -np 4 julia run.jl 1000
 ```
 
-> **注意：** 可以直接从根目录运行原生的 `mpirun -np x julia run_pipe.jl`，两者结果是一致的。
+> **注意：** 可以直接从根目录运行原生的 `mpirun -np x julia run/baseline/pipe_baseline.jl`，两者结果是一致的。
 
 ### 2. 验证运行状态
 

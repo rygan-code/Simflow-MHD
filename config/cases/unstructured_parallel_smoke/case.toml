@@ -1,0 +1,42 @@
+initializer = "Sod"
+name = "unstructured_parallel_smoke"
+
+[backend]
+device = "cpu"
+mesh_type = "unstructured"
+
+[mesh]
+cells = [24, 12, 8]
+kind = "cartesian"
+lower = [0.0, 0.0, 0.0]
+upper = [1.0, 1.0, 1.0]
+
+    [mesh.boundaries]
+    xhi = "zero_gradient"
+    xlo = "zero_gradient"
+    yhi = "zero_gradient"
+    ylo = "zero_gradient"
+    zhi = "zero_gradient"
+    zlo = "zero_gradient"
+
+[modules]
+enabled = ["hydro"]
+
+[output]
+directory = "PLT/unstructured_parallel_smoke"
+write = false
+
+[parallel]
+compute_imbalance = 1.05
+enabled = true
+gpu_aware = false
+max_ghost_ratio = 0.5
+memory_imbalance = 1.05
+partitioner = "metis"
+periodic_edge_multiplier = 16
+seed = 17
+
+[time]
+final_time = 0.001
+max_steps = 2
+output_interval = 10

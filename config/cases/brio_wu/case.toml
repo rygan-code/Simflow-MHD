@@ -1,0 +1,50 @@
+initializer = "BrioWu"
+name = "brio_wu"
+
+[backend]
+device = "cuda"
+mesh_type = "structured"
+
+[mesh]
+kind = "hdf5"
+path = "Benchmark/BRIO_WU/MESH"
+
+[modules]
+enabled = ["hydro", "electromagnetics", "diagnostics_monitors"]
+
+[output]
+directory = "Benchmark/BRIO_WU/PLT"
+write = true
+
+[parallel]
+enabled = true
+gpu_aware = false
+partitioner = "auto"
+
+[structured]
+extensions = []
+ghost_width = 4
+periodic = [false, false, false]
+precision = "float64"
+
+    [structured.parameters]
+    LTS = false
+    Lx = 1.0
+    Ma_target = 0.3
+    R0 = 0.5
+    Re_target = 1000.0
+    adaptive_dt = true
+    cache_metrics = true
+    chk_out = false
+    dt = 0.0001
+    gpu_vram_gb = 16.0
+    nthreads = [8, 4, 8]
+    nthreads2 = [16, 8, 8]
+    plt_xdmf = true
+    restart = "none"
+    step_chk = 1000
+
+[time]
+final_time = 0.1
+max_steps = 10000
+output_interval = 500

@@ -1,0 +1,27 @@
+[numerics]
+cfl = 0.5
+density_floor = 1.0e-12
+order = 7
+pressure_floor = 1.0e-12
+riemann = "roe"
+
+[physics]
+equations = "compressible"
+gamma = 1.4
+gas_constant = 287.0
+wall_temperature = 307.0
+
+[structured.parameters]
+"Linear_ϕ" = 0.2
+filtering = true
+filtering_interval = 10
+filtering_nonlinear = false
+filtering_rth = 1.0e-5
+filtering_s0 = 0.01
+gg_blend = 1.0
+"hybrid_ϕ1" = 0.5
+"hybrid_ϕ2" = 1.0
+"hybrid_ϕ3" = 10.0
+intf_filter_interval = 1
+reconstruction = "eigen"
+weno_z = true

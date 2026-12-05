@@ -1,0 +1,21 @@
+
+[structured.parameters]
+Iperiodic_cebl = [true, false, false]
+Iperiodic_main = [false, false, false]
+L_phys = 12.5
+L_total = 15.0
+Omega_x = 561.945420837291
+Omega_x_max = 561.945420837291
+Omega_x_min = 0.0
+cebl_Lx = 2.5
+cebl_Nx = 256
+cebl_forcing = false
+diffrot_enabled = false
+flow_forcing = true
+forcing_mode = 0
+fringe_enabled = false
+fringe_lambda_max = 10.0
+fringe_rise_fraction = 0.5
+hit_forcing_A = 0.0
+x_rot_end = 12.5
+x_rot_start = 2.5

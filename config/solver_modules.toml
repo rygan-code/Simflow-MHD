@@ -1,0 +1,115 @@
+# Canonical Fluent-style Simflow SolverModule catalog (single source of truth
+# for Julia on-demand loading, CLI `--modules`, docs, and Tauri Desktop UI).
+schema_version = 1
+
+[[modules]]
+id = "hydro"
+category = "core_fluid"
+display_name = "Hydrodynamics & Compressible Base"
+summary = "Conservative Euler transport, Riemann fluxes, reconstruction, and structured/unstructured base state."
+depends_on = []
+conflicts_with = ["relativistic_mhd"]
+supported_topologies = ["structured", "unstructured"]
+supported_backends = ["cpu", "cuda", "rocm"]
+compile_flags = []
+workspace_key = ""
+config_sections = ["physics.equations", "physics.gamma", "physics.wall_temperature", "numerics.order", "numerics.riemann", "numerics.cfl"]
+control_file = "config/modules/hydro.toml"
+
+[[modules]]
+id = "viscous_turbulence"
+category = "fluid_transport"
+display_name = "Navier-Stokes Viscous & SGS Turbulence"
+summary = "Viscous shear/heat fluxes, Sutherland viscosity, and LES SGS models."
+depends_on = ["hydro"]
+conflicts_with = ["relativistic_mhd"]
+supported_topologies = ["structured", "unstructured"]
+supported_backends = ["cpu", "cuda", "rocm"]
+compile_flags = ["ENABLE_VISCOUS_MODULE"]
+workspace_key = ""
+config_sections = ["physics.viscous", "physics.prandtl", "physics.sutherland_constant", "structured.parameters.viscous_order"]
+control_file = "config/modules/viscous_turbulence.toml"
+
+[[modules]]
+id = "electromagnetics"
+category = "mhd"
+display_name = "Ideal MHD, GLM & Constrained Transport"
+summary = "Magnetohydrodynamic fluxes, GLM divergence cleaning, and staggered Constrained Transport face magnetic workspaces."
+depends_on = ["hydro"]
+conflicts_with = ["relativistic_mhd"]
+supported_topologies = ["structured", "unstructured"]
+supported_backends = ["cpu", "cuda", "rocm"]
+compile_flags = ["ENABLE_EM_MODULE"]
+workspace_key = "electromagnetics"
+config_sections = ["physics.equations", "physics.ct", "structured.parameters.ct_emf_scheme", "structured.parameters.cr_glm"]
+control_file = "config/modules/electromagnetics.toml"
+
+[[modules]]
+id = "resistive_mhd"
+category = "mhd"
+display_name = "Resistive MHD & RKL2 Super-Time-Stepping"
+summary = "Ohmic resistive EMF/diffusion fluxes, RKL2-Strang sub-stepping, and internal-energy resistive heating ledgers."
+depends_on = ["hydro", "electromagnetics"]
+conflicts_with = ["relativistic_mhd"]
+supported_topologies = ["structured", "unstructured"]
+supported_backends = ["cpu", "cuda", "rocm"]
+compile_flags = ["ENABLE_RESISTIVE_MODULE"]
+workspace_key = ""
+config_sections = ["physics.resistive", "physics.resistivity", "structured.parameters.ct_resistive_integrator"]
+control_file = "config/modules/resistive_mhd.toml"
+
+[[modules]]
+id = "relativistic_mhd"
+category = "relativistic"
+display_name = "Special-Relativistic Ideal MHD (c = 1)"
+summary = "Special-relativistic ideal MHD with exact light speed c = 1, MUSCL-MC/HLL/UCT, and strict three-buffer root-finding rollback."
+depends_on = []
+conflicts_with = ["hydro", "viscous_turbulence", "electromagnetics", "resistive_mhd", "implicit_solver", "flow_control_sources"]
+supported_topologies = ["structured"]
+supported_backends = ["cpu", "cuda", "rocm"]
+compile_flags = ["ENABLE_RMHD_MODULE"]
+workspace_key = "relativistic"
+config_sections = ["physics.equations", "structured.block_grid", "structured.parameters.rmhd_density", "structured.parameters.rmhd_pressure"]
+control_file = "config/modules/relativistic_mhd.toml"
+
+[[modules]]
+id = "implicit_solver"
+category = "time_integration"
+display_name = "Implicit LU-SGS & BDF2-GMRES"
+summary = "Dual-time BDF2, LU-SGS preconditioning, and matrix-free restarted GMRES workspaces on structured blocks."
+depends_on = ["hydro"]
+conflicts_with = ["relativistic_mhd"]
+supported_topologies = ["structured"]
+supported_backends = ["cpu", "cuda", "rocm"]
+compile_flags = ["ENABLE_IMPLICIT_MODULE"]
+workspace_key = "implicit_solver"
+config_sections = ["structured.parameters.implicit", "structured.parameters.implicit_solver", "structured.parameters.dual_time", "structured.parameters.gmres_m"]
+control_file = "config/modules/implicit_solver.toml"
+
+[[modules]]
+id = "flow_control_sources"
+category = "sources_control"
+display_name = "Flow Control, Fringe/Sponge & Sources"
+summary = "Inlet fringe buffers, outlet sponge damping layers, body-force controllers, and case extension source hooks."
+depends_on = []
+conflicts_with = ["relativistic_mhd"]
+supported_topologies = ["structured", "unstructured"]
+supported_backends = ["cpu", "cuda", "rocm"]
+compile_flags = ["ENABLE_FLOW_CONTROL_MODULE"]
+workspace_key = "flow_control"
+config_sections = ["structured.parameters.flow_forcing", "structured.parameters.fringe_enabled", "structured.parameters.diffrot_enabled", "structured.parameters.rotating_frame_enabled"]
+control_file = "config/modules/flow_control_sources.toml"
+
+[[modules]]
+id = "diagnostics_monitors"
+category = "diagnostics"
+display_name = "Time-Averaging, Audits & Monitors"
+summary = "Running time-average buffers, NaN/positivity diagnostics, CT energy-budget audits, and observer event hooks."
+depends_on = []
+conflicts_with = []
+supported_topologies = ["structured", "unstructured"]
+supported_backends = ["cpu", "cuda", "rocm"]
+compile_flags = ["ENABLE_DIAGNOSTICS_MODULE"]
+workspace_key = "diagnostics"
+config_sections = ["structured.parameters.average", "structured.parameters.debug_nan", "structured.parameters.entropy", "structured.extensions"]
+control_file = "config/modules/diagnostics_monitors.toml"

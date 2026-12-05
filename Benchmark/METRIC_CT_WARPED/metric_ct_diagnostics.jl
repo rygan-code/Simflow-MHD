@@ -1,3 +1,7 @@
+if !isdefined(@__MODULE__, :Simflow)
+    import Simflow
+end
+
 const METRIC_CT_STATS_COLUMNS = (
     :resolution, :step, :time, :dt,
     :l1_transverse, :l2_transverse, :uniform_core_linf,
@@ -169,57 +173,63 @@ function metric_ct_verify_convergence(paths; min_order=1.7)
 end
 
 function metric_ct_error_norms(blocks, state_time)
-    l1_weighted = 0.0
-    l2_weighted = 0.0
-    physical_volume = 0.0
-    for (_, block) in blocks
-        lo = NG + 1
-        q = Array(@view block.Q[
-            lo:NG+block.Nx, lo:NG+block.Ny, lo:NG+block.Nz, :,
-        ])
-        inverse_volume = Array(@view block.Vol[
-            lo:NG+block.Nx, lo:NG+block.Ny, lo:NG+block.Nz,
-        ])
-        x = Array(block.x)
-        y = Array(block.y)
-        z = Array(block.z)
-        for k in 1:block.Nz, j in 1:block.Ny, i in 1:block.Nx
-            center = metric_ct_cell_center(
-                x, y, z, lo + i - 1, lo + j - 1, lo + k - 1,
-            )
-            T = eltype(q)
-            exact = metric_ct_alfven_primitive(
-                T(center[1]), T(state_time), T(Rg), metric_ct_alfven_default_amplitude(T),
-            )
-            error_squared =
-                abs2(Float64(q[i,j,k,3] - exact[3])) +
-                abs2(Float64(q[i,j,k,4] - exact[4])) +
-                abs2(Float64(q[i,j,k,8] - exact[8])) +
-                abs2(Float64(q[i,j,k,9] - exact[9]))
-            cell_volume = 1.0 / Float64(inverse_volume[i,j,k])
-            isfinite(error_squared) || error(
-                "metric CT Alfven error is non-finite",
-            )
-            isfinite(cell_volume) && cell_volume > 0 || error(
-                "metric CT cell has invalid physical volume",
-            )
-            l1_weighted += sqrt(error_squared) * cell_volume
-            l2_weighted += error_squared * cell_volume
-            physical_volume += cell_volume
+    l1_weighted, l2_weighted, physical_volume =
+        Simflow._case_observer_local!(@__MODULE__, :metric_ct_alfven_sampling) do
+        l1_weighted = 0.0
+        l2_weighted = 0.0
+        physical_volume = 0.0
+        for (_, block) in blocks
+            lo = NG + 1
+            q = Array(@view block.Q[
+                lo:NG+block.Nx, lo:NG+block.Ny, lo:NG+block.Nz, :,
+            ])
+            inverse_volume = Array(@view block.Vol[
+                lo:NG+block.Nx, lo:NG+block.Ny, lo:NG+block.Nz,
+            ])
+            x = Array(block.x)
+            y = Array(block.y)
+            z = Array(block.z)
+            for k in 1:block.Nz, j in 1:block.Ny, i in 1:block.Nx
+                center = metric_ct_cell_center(
+                    x, y, z, lo + i - 1, lo + j - 1, lo + k - 1,
+                )
+                T = eltype(q)
+                exact = metric_ct_alfven_primitive(
+                    T(center[1]), T(state_time), T(Rg), metric_ct_alfven_default_amplitude(T),
+                )
+                error_squared =
+                    abs2(Float64(q[i,j,k,3] - exact[3])) +
+                    abs2(Float64(q[i,j,k,4] - exact[4])) +
+                    abs2(Float64(q[i,j,k,8] - exact[8])) +
+                    abs2(Float64(q[i,j,k,9] - exact[9]))
+                cell_volume = 1.0 / Float64(inverse_volume[i,j,k])
+                isfinite(error_squared) || error(
+                    "metric CT Alfven error is non-finite",
+                )
+                isfinite(cell_volume) && cell_volume > 0 || error(
+                    "metric CT cell has invalid physical volume",
+                )
+                l1_weighted += sqrt(error_squared) * cell_volume
+                l2_weighted += error_squared * cell_volume
+                physical_volume += cell_volume
+            end
         end
-    end
 
-    if isdefined(@__MODULE__, :MPI)
-        l1_weighted = MPI.Allreduce(l1_weighted, MPI.SUM, MPI.COMM_WORLD)
-        l2_weighted = MPI.Allreduce(l2_weighted, MPI.SUM, MPI.COMM_WORLD)
-        physical_volume = MPI.Allreduce(physical_volume, MPI.SUM, MPI.COMM_WORLD)
+        (l1_weighted, l2_weighted, physical_volume)
     end
-    physical_volume > 0 || error("metric CT domain has zero physical volume")
-    return (
-        l1_transverse=l1_weighted / physical_volume,
-        l2_transverse=sqrt(l2_weighted / physical_volume),
-        physical_volume=physical_volume,
-    )
+    if isdefined(@__MODULE__, :MPI)
+        l1_weighted = Simflow._case_observer_collective!(() -> MPI.Allreduce(l1_weighted, MPI.SUM, MPI.COMM_WORLD), @__MODULE__, :metric_ct_alfven_allreduce)
+        l2_weighted = Simflow._case_observer_collective!(() -> MPI.Allreduce(l2_weighted, MPI.SUM, MPI.COMM_WORLD), @__MODULE__, :metric_ct_alfven_allreduce)
+        physical_volume = Simflow._case_observer_collective!(() -> MPI.Allreduce(physical_volume, MPI.SUM, MPI.COMM_WORLD), @__MODULE__, :metric_ct_alfven_allreduce)
+    end
+    return Simflow._case_observer_local!(@__MODULE__, :metric_ct_alfven_norms) do
+        physical_volume > 0 || error("metric CT domain has zero physical volume")
+        (
+            l1_transverse=l1_weighted / physical_volume,
+            l2_transverse=sqrt(l2_weighted / physical_volume),
+            physical_volume=physical_volume,
+        )
+    end
 end
 
 function _metric_ct_diagnostics_main(args)

@@ -2,8 +2,8 @@ using MPI
 using HDF5
 
 include(joinpath(@__DIR__, "run.jl"))
-include(joinpath(ROOT,"src","parallel","ct_sync.jl"))
-include(joinpath(ROOT,"src","mesh","structured_ghost_coordinates.jl"))
+include(joinpath(ROOT,"src", "parallel", "synchronization", "ct_sync.jl"))
+include(joinpath(ROOT,"src", "mesh", "structured", "structured_ghost_coordinates.jl"))
 include(joinpath(@__DIR__, "interface_diagnostics.jl"))
 
 function multiblock_face_caches(resolution, block_id)
@@ -97,9 +97,8 @@ function multiblock_sync_state(edges, resolution, rank, topology)
     fid = key[2]
     neighbor = connection.src_b
     neighbor_face = connection.src_f
-    reverse_tan = connection.reverse_tan
     exchange = CTInterfaceExchange(
-        rank, fid, neighbor, neighbor_face, neighbor, reverse_tan,
+        rank, fid, neighbor, neighbor_face, neighbor,
         1, resolution, 1, resolution,
         1, resolution, 1, resolution, CT_INTERFACE_TAG_BASE,
         connection.transform,
@@ -128,6 +127,9 @@ function load_multiblock_topology(mesh_directory)
             size(axis_map, 2) != 3)
             error("malformed WENO7 axis_map metadata")
         end
+        translations = haskey(file, "image_translation") ? read(file["image_translation"]) :
+            zeros(Float64, size(connectivity, 1), 3)
+        size(translations) == (size(connectivity, 1), 3) || error("malformed image_translation metadata")
         [begin
             block = Int(connectivity[row, 1])
             face = Int(connectivity[row, 2])
@@ -135,7 +137,7 @@ function load_multiblock_topology(mesh_directory)
             neighbor_face = Int(connectivity[row, 4])
             reverse = Bool(reverse_tan[row])
             transform = axis_map === nothing ?
-                structured_legacy_face_transform(face, neighbor_face, reverse) :
+                structured_face_transform(face, neighbor_face; reverse_v=reverse) :
                 StructuredFaceTransform(
                     Int8(face), Int8(neighbor_face),
                     Tuple(Int8.(axis_map[row, :])),
@@ -143,7 +145,7 @@ function load_multiblock_topology(mesh_directory)
             structured_validate_face_transform(transform)
             (block, face) => (
                 src_b=neighbor, src_f=neighbor_face,
-                reverse_tan=reverse, transform=transform,
+                transform=transform, image_translation=Tuple(Float64.(translations[row, :])),
             )
         end for row in axes(connectivity, 1)]
     end
@@ -264,11 +266,14 @@ function _run_multiblock_main(args)
     length(args) == 3 || error(
         "usage: run_multiblock.jl <resolution> <mesh_dir> <stats_path>",
     )
-    MPI.Init()
+    # This manufactured-kernel harness has no solver lifecycle. Own MPI only
+    # when the caller has not already initialized it.
+    owns_mpi = !MPI.Initialized()
+    owns_mpi && MPI.Init()
     try
         run_multiblock_case(parse(Int, args[1]), args[2], args[3])
     finally
-        MPI.Finalize()
+        owns_mpi && !MPI.Finalized() && MPI.Finalize()
     end
 end
 

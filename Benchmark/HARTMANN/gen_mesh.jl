@@ -1,6 +1,6 @@
 # Benchmark/HARTMANN/gen_mesh.jl — Generate stretched mesh for Hartmann channel flow
 # Usage: julia Benchmark/HARTMANN/gen_mesh.jl
-# Output: Benchmark/HARTMANN/MESH/ directory with mesh, metrics, connectivity files
+# Output: Benchmark/HARTMANN/MESH/ directory with mesh and connectivity files
 
 using HDF5
 
@@ -43,42 +43,6 @@ for k in 1:Nz_tot, j in 1:Ny_tot, i in 1:Nx_tot
     z[i, j, k] = (Lz_val / Nz) * (k - NG - 1)
 end
 
-# ─── Metrics (Cartesian with non-uniform y) ───
-Areai = zeros(FT, Nx_tot, Ny_tot, Nz_tot); nxi = zeros(FT, Nx_tot, Ny_tot, Nz_tot)
-nyi = zeros(FT, Nx_tot, Ny_tot, Nz_tot); nzi = zeros(FT, Nx_tot, Ny_tot, Nz_tot)
-Areaj = zeros(FT, Nx_tot, Ny_tot, Nz_tot); nxj = zeros(FT, Nx_tot, Ny_tot, Nz_tot)
-nyj = zeros(FT, Nx_tot, Ny_tot, Nz_tot); nzj = zeros(FT, Nx_tot, Ny_tot, Nz_tot)
-Areak = zeros(FT, Nx_tot, Ny_tot, Nz_tot); nxk = zeros(FT, Nx_tot, Ny_tot, Nz_tot)
-nyk = zeros(FT, Nx_tot, Ny_tot, Nz_tot); nzk = zeros(FT, Nx_tot, Ny_tot, Nz_tot)
-Vol = zeros(FT, Nx_tot, Ny_tot, Nz_tot)
-
-dx = FT(Lx_val / Nx)
-dz = FT(Lz_val / Nz)
-
-for k in 1:Nz_tot, j in 1:Ny_tot, i in 1:Nx_tot
-    dy_j = (j < Ny_tot) ? FT(y[i, j+1, k] - y[i, j, k]) : FT(0.0)
-    
-    # ξ-faces: normal = (1, 0, 0), area = dy_j·dz
-    if j < Ny_tot && k < Nz_tot
-        Areai[i, j, k] = dy_j * dz
-        nxi[i, j, k] = one(FT)
-    end
-    # η-faces: normal = (0, 1, 0), area = dx·dz
-    if i < Nx_tot && k < Nz_tot
-        Areaj[i, j, k] = dx * dz
-        nyj[i, j, k] = one(FT)
-    end
-    # ζ-faces: normal = (0, 0, 1), area = dx·dy_j
-    if i < Nx_tot && j < Ny_tot
-        Areak[i, j, k] = dx * dy_j
-        nzk[i, j, k] = one(FT)
-    end
-    # Cell volume (stored as 1/Vol in the solver)
-    if i < Nx_tot && j < Ny_tot && k < Nz_tot
-        Vol[i, j, k] = one(FT) / (dx * dy_j * dz)
-    end
-end
-
 # ─── Boundary Conditions ───
 const BC_PERIODIC = Int32(2)
 const BC_MHD_INSULATING_WALL = Int32(33)
@@ -116,13 +80,6 @@ coords[3,:,:,:] = z[1+NG:Nx_nodes+NG, 1+NG:Ny_nodes+NG, 1+NG:Nz_nodes+NG]
 h5open(joinpath(out_dir, "mesh_b0.h5"), "w") do f
     f["NG"] = NG; f["Nx"] = Nx; f["Ny"] = Ny; f["Nz"] = Nz; f["coords"] = coords
     f["x"] = coords[1,:,:,:]; f["y"] = coords[2,:,:,:]; f["z"] = coords[3,:,:,:]
-end
-
-h5open(joinpath(out_dir, "metrics_b0.h5"), "w") do f
-    f["Areai"]=Areai; f["nxi"]=nxi; f["nyi"]=nyi; f["nzi"]=nzi
-    f["Areaj"]=Areaj; f["nxj"]=nxj; f["nyj"]=nyj; f["nzj"]=nzj
-    f["Areak"]=Areak; f["nxk"]=nxk; f["nyk"]=nyk; f["nzk"]=nzk
-    f["Vol"]=Vol
 end
 
 println("✓ Hartmann mesh saved to $(out_dir)/")

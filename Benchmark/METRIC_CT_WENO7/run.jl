@@ -5,10 +5,12 @@ using CUDA
 
 const ROOT = abspath(joinpath(@__DIR__, "..", ".."))
 const FT = Float64
-const NG = 4
+const NG = 6
 const weno_z = true
 const ct_mode = true
-const strict_ct_positivity = true
+const reconstruction = :eigen
+const ct_positivity_diagnostics = true
+const ct_first_order_flux_correction = true
 const splitMethodID = Int32(4)
 const equation_type = :MHD
 const implicit = false
@@ -17,12 +19,12 @@ const CT_EMF_WENO7_SG07 = Int32(7)
 const ct_emf_scheme = CT_EMF_WENO7_SG07
 const nthreads = (Int32(4), Int32(4), Int32(4))
 
-include(joinpath(ROOT,"src","parallel","gpu_backend.jl"))
-include(joinpath(ROOT,"src","core","boundary_types.jl"))
-include(joinpath(ROOT,"src","numerics","weno7_reconstruction.jl"))
-include(joinpath(ROOT,"src","numerics","ct_state.jl"))
-include(joinpath(ROOT,"src","numerics","ct_weno7.jl"))
-include(joinpath(ROOT,"src","numerics","constrained_transport.jl"))
+include(joinpath(ROOT,"src", "parallel", "backend", "gpu_backend.jl"))
+include(joinpath(ROOT,"src", "physics", "boundary_conditions", "boundary_types.jl"))
+include(joinpath(ROOT,"src", "numerics", "reconstruction", "weno7_reconstruction.jl"))
+include(joinpath(ROOT,"src", "numerics", "ct", "magnetic", "ct_state.jl"))
+include(joinpath(ROOT,"src", "numerics", "ct", "magnetic", "ct_weno7.jl"))
+include(joinpath(ROOT,"src", "numerics", "ct", "magnetic", "constrained_transport.jl"))
 include(joinpath(@__DIR__, "manufactured.jl"))
 include(joinpath(@__DIR__, "verify.jl"))
 

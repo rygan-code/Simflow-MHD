@@ -1,0 +1,41 @@
+initializer = "RMHDVolumeAlfven"
+name = "rmhd_volume_mpi_alfven"
+
+[backend]
+device = "cpu"
+mesh_type = "structured"
+
+[mesh]
+cells = [6, 5, 4]
+kind = "cartesian"
+lower = [0.0, 0.0, 0.0]
+upper = [1.5, 1.0, 0.9]
+
+    [mesh.boundaries]
+    xhi = "periodic"
+    xlo = "periodic"
+    yhi = "periodic"
+    ylo = "periodic"
+    zhi = "periodic"
+    zlo = "periodic"
+
+[modules]
+enabled = ["relativistic_mhd"]
+
+[output]
+directory = "PLT/rmhd_volume_mpi_alfven"
+write = true
+
+[parallel]
+enabled = true
+
+[structured]
+ghost_width = 2
+periodic = [true, true, true]
+precision = "float64"
+rank_layout = [[2, 2, 2]]
+
+[time]
+final_time = 0.08
+max_steps = 10000
+output_interval = 100

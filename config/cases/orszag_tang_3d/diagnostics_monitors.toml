@@ -1,0 +1,17 @@
+[ct_audits]
+
+[ct_capture]
+
+[flow_monitors]
+diagnostic_file = ""
+diagnostic_interval = 20
+
+[runtime_checks]
+debug_nan = true
+debug_sync = false
+
+[time_average]
+average = false
+avg_density_weighted = false
+avg_step = 10
+avg_total = 1000

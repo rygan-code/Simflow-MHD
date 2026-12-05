@@ -1,0 +1,22 @@
+# Canonical module control template: relativistic_mhd
+# Special-relativistic ideal MHD (c = 1) with strict c1 recovery and zero-floor positivity.
+
+[physics]
+equations = "RMHD"
+gamma = 1.3333333333333333
+ct = true
+viscous = false
+resistive = false
+resistivity = 0.0
+
+[numerics]
+order = 2
+riemann = "hll"
+cfl = 0.2
+density_floor = 0.0
+pressure_floor = 0.0
+
+[structured.parameters]
+rmhd_density = 1.0
+rmhd_pressure = 1.0
+rmhd_bx = 1.0

@@ -3,7 +3,7 @@
 using HDF5
 
 const PROJECT_ROOT = normpath(joinpath(@__DIR__, "..", ".."))
-include(joinpath(PROJECT_ROOT, "src", "core", "structured_interface_transform.jl"))
+include(joinpath(PROJECT_ROOT, "src", "mesh", "topology", "structured_interface_transform.jl"))
 
 const FT = Float64
 const NG = 4

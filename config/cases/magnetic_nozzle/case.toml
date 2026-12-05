@@ -1,0 +1,38 @@
+initializer = "MagneticNozzle"
+name = "magnetic_nozzle"
+
+[backend]
+device = "cpu"
+mesh_type = "structured"
+
+[mesh]
+kind = "hdf5"
+path = "MESH_MAGNETIC_NOZZLE_BUTTERFLY_SMALL"
+
+[modules]
+enabled = ["hydro", "electromagnetics", "resistive_mhd", "flow_control_sources", "diagnostics_monitors"]
+
+[output]
+directory = "PLT"
+write = true
+
+[parallel]
+enabled = true
+gpu_aware = false
+partitioner = "auto"
+
+[structured]
+extensions = ["config/extensions/magnetic_nozzle_field.jl"]
+ghost_width = 4
+periodic = [false, false, false]
+precision = "float64"
+
+    [structured.parameters]
+    R0 = 0.2
+    cache_metrics = true
+    dt = 1.0e-8
+
+[time]
+final_time = 1.0e-6
+max_steps = 50
+output_interval = 20

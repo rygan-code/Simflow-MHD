@@ -1,0 +1,678 @@
+{
+  "case_master_file": "case.toml",
+  "case_template_defaults": {
+    "backend": {
+      "device": "cpu",
+      "mesh_type": "unstructured"
+    },
+    "initializer": "Sod",
+    "mesh": {
+      "boundaries": {
+        "xhi": "zero_gradient",
+        "xlo": "zero_gradient",
+        "yhi": "zero_gradient",
+        "ylo": "zero_gradient",
+        "zhi": "zero_gradient",
+        "zlo": "zero_gradient"
+      },
+      "cells": [64, 2, 2],
+      "kind": "cartesian",
+      "lower": [0, 0, 0],
+      "upper": [1.0, 0.02, 0.02]
+    },
+    "modules": {
+      "enabled": ["hydro"]
+    },
+    "output": {
+      "directory_prefix": "PLT/",
+      "write": true
+    },
+    "time": {
+      "final_time": 0.1,
+      "max_steps": 10000,
+      "output_interval": 100
+    }
+  },
+  "diagnostics_env_bool_keys": ["CT_DEBUG_METRIC_CLOSURE", "OPENCFD_ENTROPY_DIAGNOSTIC", "OPENCFD_CT_POSITIVITY_DIAGNOSTICS", "OPENCFD_CT_CARRIER_FACE_DIAG", "OPENCFD_CT_CARRIER_MIN_PROBE", "OPENCFD_CT_CARRIER_POSITIVITY_PROBE", "OPENCFD_CT_EM_FINAL_WRITE_REPORT", "OPENCFD_CT_EM_FLUX_CAPTURE", "OPENCFD_CT_EM_PRODUCTION_CAPTURE", "OPENCFD_CT_ENERGY_AUDIT", "OPENCFD_CT_ENERGY_BUDGET", "OPENCFD_CT_FALLBACK_COUNTS", "OPENCFD_CT_FIRST_VIOLATION", "OPENCFD_CT_FOFC_ANCHOR_DIAGNOSTIC", "OPENCFD_CT_INTERFACE_TRACE", "OPENCFD_CT_LOCAL_ENERGY_AUDIT", "OPENCFD_CT_LOCAL_ENERGY_AUDIT_RUSANOV", "OPENCFD_CT_LOCAL_ENERGY_AUDIT_STALE_DUMP", "OPENCFD_CT_LOWBETA_DIAGNOSTICS", "OPENCFD_CT_POINT6_PRESSURE_AUDIT", "OPENCFD_CT_RESISTIVE_ENERGY_AUDIT", "OPENCFD_STRUCTURED_GHOST_STAGE_NAN_DIAG"],
+  "diagnostics_env_file_keys": ["OPENCFD_CT_GLOBAL_MASS_AUDIT_FILE", "OPENCFD_CT_EVOLUTION_WITNESS_FILE", "OPENCFD_CT_SPLIT_ENERGY_AUDIT_FILE", "OPENCFD_CT_CARRIER_MIN_PROBE_FILE", "OPENCFD_CT_EM_CAPTURE_FILE", "OPENCFD_CT_ENERGY_AUDIT_FILE", "OPENCFD_CT_ENERGY_BUDGET_FILE", "OPENCFD_CT_INTERFACE_TRACE_FILE", "OPENCFD_CT_LOCAL_ENERGY_AUDIT_FILE", "OPENCFD_CT_LOCAL_ENERGY_AUDIT_STALE_DUMP_FILE", "OPENCFD_CT_POINT6_PRESSURE_AUDIT_FILE", "OPENCFD_CT_RESISTIVE_ENERGY_AUDIT_FILE"],
+  "diagnostics_env_to_param": {
+    "OPENCFD_CT_CARRIER_FACE_DIAG": "ct_carrier_face_diag",
+    "OPENCFD_CT_CARRIER_MIN_PROBE": "ct_carrier_min_probe",
+    "OPENCFD_CT_CARRIER_POSITIVITY_PROBE": "ct_carrier_positivity_probe",
+    "OPENCFD_CT_EM_FINAL_WRITE_REPORT": "ct_em_final_write_report",
+    "OPENCFD_CT_EM_FLUX_CAPTURE": "ct_em_flux_capture",
+    "OPENCFD_CT_EM_PRODUCTION_CAPTURE": "ct_em_production_capture",
+    "OPENCFD_CT_ENERGY_AUDIT": "ct_energy_audit",
+    "OPENCFD_CT_ENERGY_BUDGET": "ct_energy_budget",
+    "OPENCFD_CT_INTERFACE_TRACE": "ct_interface_trace",
+    "OPENCFD_CT_LOCAL_ENERGY_AUDIT": "ct_local_energy_audit",
+    "OPENCFD_CT_LOCAL_ENERGY_AUDIT_RUSANOV": "ct_local_energy_audit_rusanov",
+    "OPENCFD_CT_LOWBETA_DIAGNOSTICS": "ct_lowbeta_diagnostics",
+    "OPENCFD_CT_POINT6_PRESSURE_AUDIT": "ct_point6_pressure_audit",
+    "OPENCFD_CT_POSITIVITY_DIAGNOSTICS": "ct_positivity_diagnostics",
+    "OPENCFD_ENTROPY_DIAGNOSTIC": "entropy"
+  },
+  "diagnostics_passive_params": ["average_directory", "avg_density_weighted", "avg_step", "avg_total", "diagnostic_interval", "entropy_reference_density"],
+  "diagnostics_subsections": [{
+    "keys": ["average", "avg_density_weighted", "avg_step", "avg_total", "average_directory"],
+    "name": "time_average"
+  }, {
+    "keys": ["entropy", "entropy_reference_density", "diagnostic_interval", "diagnostic_file", "spectrum_interval", "snapshot_checkpoints", "snapshot_times"],
+    "name": "flow_monitors"
+  }, {
+    "keys": ["debug_nan", "debug_sync", "global_mass_audit", "evolution_witness"],
+    "name": "runtime_checks"
+  }, {
+    "keys": ["ct_lowbeta_diagnostics", "ct_positivity_diagnostics", "ct_energy_budget", "ct_energy_audit", "ct_local_energy_audit", "ct_local_energy_audit_rusanov", "ct_point6_pressure_audit", "ct_carrier_positivity_probe", "ct_carrier_min_probe", "ct_carrier_face_diag"],
+    "name": "ct_audits"
+  }, {
+    "keys": ["ct_em_flux_capture", "ct_em_final_write_report", "ct_producer_flux_capture", "ct_em_production_capture", "ct_interface_trace", "metric_ct_interface_stats_file"],
+    "name": "ct_capture"
+  }],
+  "em_active_bool_params": ["ct_split_energy_closure", "ct_lowbeta_conditioning", "ct_dual_internal_energy", "ct_dual_energy_bootstrap_restart", "ct_dual_energy_interface_state", "ct_first_order_flux_correction", "external_magnetic_field", "external_magnetic_background_splitting", "isothermal_mhd"],
+  "em_default_true_bool_params": ["ct_initial_projection", "ct_weno7_sg07_selective_only", "ct_point6_adaptive_recovery", "ct_axis_inlet_dielectric_zero_tangential_emf"],
+  "em_env_bool_keys": ["OPENCFD_CT_SPLIT_ENERGY_CLOSURE", "OPENCFD_CT_LOWBETA_CONDITIONING", "OPENCFD_CT_DUAL_INTERNAL_ENERGY", "OPENCFD_CT_DUAL_ENERGY_BOOTSTRAP_RESTART", "OPENCFD_CT_DUAL_ENERGY_INTERFACE_STATE", "CT_DEBUG_METRIC_CLOSURE", "OPENCFD_CT_POSITIVITY_DIAGNOSTICS", "OPENCFD_CT_CARRIER_FACE_DIAG", "OPENCFD_CT_CARRIER_MIN_PROBE", "OPENCFD_CT_CARRIER_POSITIVITY_PROBE", "OPENCFD_CT_EM_FINAL_WRITE_REPORT", "OPENCFD_CT_EM_FLUX_CAPTURE", "OPENCFD_CT_EM_PRODUCTION_CAPTURE", "OPENCFD_CT_ENERGY_AUDIT", "OPENCFD_CT_ENERGY_BUDGET", "OPENCFD_CT_FALLBACK_COUNTS", "OPENCFD_CT_FIRST_VIOLATION", "OPENCFD_CT_FOFC_ANCHOR_DIAGNOSTIC", "OPENCFD_CT_INTERFACE_TRACE", "OPENCFD_CT_LOCAL_ENERGY_AUDIT", "OPENCFD_CT_LOCAL_ENERGY_AUDIT_RUSANOV", "OPENCFD_CT_LOCAL_ENERGY_AUDIT_STALE_DUMP", "OPENCFD_CT_LOWBETA_DIAGNOSTICS", "OPENCFD_CT_POINT6_PRESSURE_AUDIT", "OPENCFD_CT_RESISTIVE_ENERGY_AUDIT"],
+  "em_env_file_keys": ["OPENCFD_CT_SPLIT_ENERGY_AUDIT_FILE", "OPENCFD_CT_CARRIER_MIN_PROBE_FILE", "OPENCFD_CT_EM_CAPTURE_FILE", "OPENCFD_CT_ENERGY_AUDIT_FILE", "OPENCFD_CT_ENERGY_BUDGET_FILE", "OPENCFD_CT_INTERFACE_TRACE_FILE", "OPENCFD_CT_LOCAL_ENERGY_AUDIT_FILE", "OPENCFD_CT_LOCAL_ENERGY_AUDIT_STALE_DUMP_FILE", "OPENCFD_CT_POINT6_PRESSURE_AUDIT_FILE", "OPENCFD_CT_RESISTIVE_ENERGY_AUDIT_FILE"],
+  "em_env_to_param": {
+    "OPENCFD_CT_CARRIER_FACE_DIAG": "ct_carrier_face_diag",
+    "OPENCFD_CT_CARRIER_MIN_PROBE": "ct_carrier_min_probe",
+    "OPENCFD_CT_CARRIER_POSITIVITY_PROBE": "ct_carrier_positivity_probe",
+    "OPENCFD_CT_DUAL_ENERGY_BOOTSTRAP_RESTART": "ct_dual_energy_bootstrap_restart",
+    "OPENCFD_CT_DUAL_ENERGY_INTERFACE_STATE": "ct_dual_energy_interface_state",
+    "OPENCFD_CT_DUAL_INTERNAL_ENERGY": "ct_dual_internal_energy",
+    "OPENCFD_CT_EM_FINAL_WRITE_REPORT": "ct_em_final_write_report",
+    "OPENCFD_CT_EM_FLUX_CAPTURE": "ct_em_flux_capture",
+    "OPENCFD_CT_EM_PRODUCTION_CAPTURE": "ct_em_production_capture",
+    "OPENCFD_CT_ENERGY_AUDIT": "ct_energy_audit",
+    "OPENCFD_CT_ENERGY_BUDGET": "ct_energy_budget",
+    "OPENCFD_CT_INTERFACE_TRACE": "ct_interface_trace",
+    "OPENCFD_CT_LOCAL_ENERGY_AUDIT": "ct_local_energy_audit",
+    "OPENCFD_CT_LOCAL_ENERGY_AUDIT_RUSANOV": "ct_local_energy_audit_rusanov",
+    "OPENCFD_CT_LOWBETA_CONDITIONING": "ct_lowbeta_conditioning",
+    "OPENCFD_CT_LOWBETA_DIAGNOSTICS": "ct_lowbeta_diagnostics",
+    "OPENCFD_CT_POINT6_PRESSURE_AUDIT": "ct_point6_pressure_audit",
+    "OPENCFD_CT_POSITIVITY_DIAGNOSTICS": "ct_positivity_diagnostics",
+    "OPENCFD_CT_SPLIT_ENERGY_CLOSURE": "ct_split_energy_closure"
+  },
+  "em_int_default_2_params": ["ct_emf_scheme", "ct_characteristic_reconstruction", "ct_cell_b_recovery", "ct_primitive_recovery", "ct_face_geometry", "ct_face_bn_recovery"],
+  "initializers": {
+    "mhd_only": ["BrioWu", "OrszagTang", "OrszagTang3D", "MagneticDecay", "Hartmann", "MetricCTUniform", "MetricCTAlfven", "MHDdecay", "MHDHIT", "ResistiveCTDecay"],
+    "rmhd_1d": ["RMHDUniform", "RMHDAlfven", "RMHDContact", "RMHDRiemann", "RMHDCustom"],
+    "rmhd_allowed": ["RMHDUniform", "RMHDAlfven", "RMHDContact", "RMHDRiemann", "RMHDCustom", "RMHDPlanarAlfven", "RMHDVolumeAlfven", "RMHDBlast", "RMHDRotor", "RMHDOrszagTang"],
+    "structured_allowed": ["Sod", "TGV", "BrioWu", "HIT", "ObliqueShock", "FlatPlate", "PipeFlow", "MagneticNozzle", "Mishra2025MagneticNozzle", "MagneticNozzleSheth", "MetricCTUniform", "MetricCTAlfven", "OrszagTang", "MagneticDecay", "Hartmann", "Custom", "MHDdecay", "MHDHIT", "UniformDimensional", "OrszagTang3D", "ResistiveCTDecay"],
+    "unstructured_allowed": ["Sod", "TGV", "BrioWu"]
+  },
+  "module_dependencies": {
+    "diagnostics_monitors": [],
+    "electromagnetics": ["hydro"],
+    "flow_control_sources": [],
+    "hydro": [],
+    "implicit_solver": ["hydro"],
+    "relativistic_mhd": [],
+    "resistive_mhd": ["hydro", "electromagnetics"],
+    "viscous_turbulence": ["hydro"]
+  },
+  "module_file_defaults": {
+    "diagnostics_monitors": {
+      "structured": null,
+      "unstructured": null
+    },
+    "electromagnetics": {
+      "structured": {
+        "physics": {
+          "ct": true,
+          "equations": "MHD"
+        },
+        "structured": {
+          "parameters": {
+            "cr_glm": 0.18,
+            "ct_emf_scheme": 2
+          }
+        }
+      },
+      "unstructured": {
+        "physics": {
+          "ct": true,
+          "equations": "MHD"
+        }
+      }
+    },
+    "flow_control_sources": {
+      "structured": {
+        "structured": {
+          "parameters": {
+            "diffrot_enabled": false,
+            "flow_forcing": false,
+            "fringe_enabled": false
+          }
+        }
+      },
+      "unstructured": null
+    },
+    "hydro": {
+      "structured": {
+        "numerics": {
+          "cfl": 0.3,
+          "density_floor": 0.0,
+          "order": 7,
+          "pressure_floor": 0.0,
+          "riemann": "hllc"
+        },
+        "physics": {
+          "equations": "compressible",
+          "gamma": 1.4,
+          "gas_constant": 1.0,
+          "wall_temperature": 0.0
+        }
+      },
+      "unstructured": {
+        "numerics": {
+          "cfl": 0.3,
+          "density_floor": 0.0,
+          "order": 2,
+          "pressure_floor": 0.0,
+          "riemann": "rusanov"
+        },
+        "physics": {
+          "equations": "compressible",
+          "gamma": 1.4,
+          "gas_constant": 1.0
+        }
+      }
+    },
+    "implicit_solver": {
+      "structured": {
+        "structured": {
+          "parameters": {
+            "implicit": true,
+            "implicit_CFL": 10.0,
+            "implicit_lusgs_sweeps": 1,
+            "implicit_solver": "lusgs"
+          }
+        }
+      },
+      "unstructured": {
+        "structured": {
+          "parameters": {
+            "implicit": true,
+            "implicit_CFL": 10.0,
+            "implicit_lusgs_sweeps": 1,
+            "implicit_solver": "lusgs"
+          }
+        }
+      }
+    },
+    "relativistic_mhd": {
+      "structured": {
+        "numerics": {
+          "cfl": 0.2,
+          "density_floor": 0.0,
+          "order": 2,
+          "pressure_floor": 0.0,
+          "riemann": "hll"
+        },
+        "physics": {
+          "ct": true,
+          "equations": "RMHD",
+          "gamma": 1.3333333333333333
+        },
+        "structured": {
+          "parameters": {
+            "rmhd_bx": 1.0,
+            "rmhd_density": 1.0,
+            "rmhd_pressure": 1.0
+          }
+        }
+      },
+      "unstructured": {
+        "numerics": {
+          "cfl": 0.2,
+          "density_floor": 0.0,
+          "order": 2,
+          "pressure_floor": 0.0,
+          "riemann": "hll"
+        },
+        "physics": {
+          "ct": true,
+          "equations": "RMHD",
+          "gamma": 1.3333333333333333
+        },
+        "structured": {
+          "parameters": {
+            "rmhd_bx": 1.0,
+            "rmhd_density": 1.0,
+            "rmhd_pressure": 1.0
+          }
+        }
+      }
+    },
+    "resistive_mhd": {
+      "structured": {
+        "physics": {
+          "resistive": true,
+          "resistivity": 0.001
+        },
+        "structured": {
+          "parameters": {
+            "ct_resistive_integrator": "explicit"
+          }
+        }
+      },
+      "unstructured": {
+        "physics": {
+          "resistive": true,
+          "resistivity": 0.001
+        }
+      }
+    },
+    "viscous_turbulence": {
+      "structured": {
+        "physics": {
+          "prandtl": 0.72,
+          "viscous": true
+        },
+        "structured": {
+          "parameters": {
+            "C_s": 0.0,
+            "T_s": 1.0,
+            "viscous_order": 2
+          }
+        }
+      },
+      "unstructured": {
+        "physics": {
+          "prandtl": 0.72,
+          "viscous": true
+        }
+      }
+    }
+  },
+  "module_order": ["hydro", "viscous_turbulence", "electromagnetics", "resistive_mhd", "relativistic_mhd", "implicit_solver", "flow_control_sources", "diagnostics_monitors"],
+  "module_view_defaults": {
+    "electromagnetics": {
+      "structured": {
+        "physics": {
+          "ct": true,
+          "equations": "MHD"
+        },
+        "structured": {
+          "parameters": {
+            "cr_glm": 0.18,
+            "ct_characteristic_reconstruction": 2,
+            "ct_emf_scheme": 2,
+            "ct_first_order_flux_correction": false,
+            "external_magnetic_background_splitting": false,
+            "external_magnetic_field": false
+          }
+        }
+      },
+      "unstructured": {
+        "physics": {
+          "ct": true,
+          "equations": "MHD"
+        }
+      }
+    },
+    "flow_control_sources": {
+      "structured": {
+        "structured": {
+          "parameters": {
+            "cebl_forcing": false,
+            "diffrot_enabled": false,
+            "flow_forcing": false,
+            "forcing_mode": 0,
+            "fringe_enabled": false,
+            "outlet_sponge": false,
+            "rotating_frame_enabled": false,
+            "trip_forcing": false
+          }
+        }
+      },
+      "unstructured": null
+    },
+    "hydro": {
+      "structured": {
+        "numerics": {
+          "cfl": 0.3,
+          "density_floor": 0.0,
+          "order": 7,
+          "pressure_floor": 0.0,
+          "riemann": "hllc"
+        },
+        "physics": {
+          "equations": "compressible",
+          "gamma": 1.4,
+          "gas_constant": 1.0,
+          "wall_temperature": 0.0
+        },
+        "structured": {
+          "parameters": {
+            "filtering": false,
+            "filtering_interval": 100,
+            "interface_filter_enabled": false,
+            "reconstruction": "conservative",
+            "structured_face_quadrature": 2,
+            "weno_z": true
+          }
+        }
+      },
+      "unstructured": {
+        "numerics": {
+          "cfl": 0.3,
+          "density_floor": 0.0,
+          "order": 2,
+          "pressure_floor": 0.0,
+          "riemann": "rusanov"
+        },
+        "physics": {
+          "equations": "compressible",
+          "gamma": 1.4,
+          "gas_constant": 1.0,
+          "wall_temperature": 0.0
+        }
+      }
+    },
+    "implicit_solver": {
+      "structured": {
+        "structured": {
+          "parameters": {
+            "dual_time": false,
+            "dual_time_sub_iters": 5,
+            "dual_time_tol": 0.001,
+            "gmres_m": 10,
+            "gmres_max_restarts": 2,
+            "gmres_tol": 0.001,
+            "implicit": true,
+            "implicit_CFL": 10.0,
+            "implicit_lusgs_sweeps": 1,
+            "implicit_solver": "lusgs"
+          }
+        }
+      },
+      "unstructured": null
+    },
+    "relativistic_mhd": {
+      "structured": {
+        "numerics": {
+          "cfl": 0.2,
+          "density_floor": 0.0,
+          "order": 2,
+          "pressure_floor": 0.0,
+          "riemann": "hll"
+        },
+        "physics": {
+          "ct": true,
+          "equations": "RMHD",
+          "gamma": 1.3333333333333333,
+          "resistive": false,
+          "resistivity": 0.0,
+          "viscous": false
+        },
+        "structured": {
+          "parameters": {
+            "rmhd_bx": 1.0,
+            "rmhd_density": 1.0,
+            "rmhd_pressure": 1.0
+          }
+        }
+      },
+      "unstructured": {
+        "numerics": {
+          "cfl": 0.2,
+          "density_floor": 0.0,
+          "order": 2,
+          "pressure_floor": 0.0,
+          "riemann": "hll"
+        },
+        "physics": {
+          "ct": true,
+          "equations": "RMHD",
+          "gamma": 1.3333333333333333,
+          "resistive": false,
+          "resistivity": 0.0,
+          "viscous": false
+        },
+        "structured": {
+          "parameters": {
+            "rmhd_bx": 1.0,
+            "rmhd_density": 1.0,
+            "rmhd_pressure": 1.0
+          }
+        }
+      }
+    },
+    "resistive_mhd": {
+      "structured": {
+        "physics": {
+          "resistive": true,
+          "resistivity": 0.001
+        },
+        "structured": {
+          "parameters": {
+            "ct_resistive_hodge_compatible": false,
+            "ct_resistive_integrator": "explicit",
+            "ct_resistive_internal_energy_ledger": false
+          }
+        }
+      },
+      "unstructured": {
+        "physics": {
+          "resistive": true,
+          "resistivity": 0.001
+        }
+      }
+    },
+    "viscous_turbulence": {
+      "structured": {
+        "physics": {
+          "prandtl": 0.72,
+          "viscous": true
+        },
+        "structured": {
+          "parameters": {
+            "C_s": 0.0,
+            "T_s": 1.0,
+            "viscous_order": 2,
+            "wall_perturbation": false,
+            "wall_perturbation_type": 0
+          }
+        }
+      },
+      "unstructured": {
+        "physics": {
+          "prandtl": 0.72,
+          "viscous": true
+        }
+      }
+    }
+  },
+  "modules": [{
+    "category": "core_fluid",
+    "compile_flags": [],
+    "config_sections": ["physics.equations", "physics.gamma", "physics.wall_temperature", "numerics.order", "numerics.riemann", "numerics.cfl"],
+    "conflicts_with": ["relativistic_mhd"],
+    "control_file": "config/modules/hydro.toml",
+    "depends_on": [],
+    "display_name": "Hydrodynamics & Compressible Base",
+    "id": "hydro",
+    "summary": "Conservative Euler transport, Riemann fluxes, reconstruction, and structured/unstructured base state.",
+    "supported_backends": ["cpu", "cuda", "rocm"],
+    "supported_topologies": ["structured", "unstructured"],
+    "workspace_key": ""
+  }, {
+    "category": "fluid_transport",
+    "compile_flags": ["ENABLE_VISCOUS_MODULE"],
+    "config_sections": ["physics.viscous", "physics.prandtl", "physics.sutherland_constant", "structured.parameters.viscous_order"],
+    "conflicts_with": ["relativistic_mhd"],
+    "control_file": "config/modules/viscous_turbulence.toml",
+    "depends_on": ["hydro"],
+    "display_name": "Navier-Stokes Viscous & SGS Turbulence",
+    "id": "viscous_turbulence",
+    "summary": "Viscous shear/heat fluxes, Sutherland viscosity, and LES SGS models.",
+    "supported_backends": ["cpu", "cuda", "rocm"],
+    "supported_topologies": ["structured", "unstructured"],
+    "workspace_key": ""
+  }, {
+    "category": "mhd",
+    "compile_flags": ["ENABLE_EM_MODULE"],
+    "config_sections": ["physics.equations", "physics.ct", "structured.parameters.ct_emf_scheme", "structured.parameters.cr_glm"],
+    "conflicts_with": ["relativistic_mhd"],
+    "control_file": "config/modules/electromagnetics.toml",
+    "depends_on": ["hydro"],
+    "display_name": "Ideal MHD, GLM & Constrained Transport",
+    "id": "electromagnetics",
+    "summary": "Magnetohydrodynamic fluxes, GLM divergence cleaning, and staggered Constrained Transport face magnetic workspaces.",
+    "supported_backends": ["cpu", "cuda", "rocm"],
+    "supported_topologies": ["structured", "unstructured"],
+    "workspace_key": "electromagnetics"
+  }, {
+    "category": "mhd",
+    "compile_flags": ["ENABLE_RESISTIVE_MODULE"],
+    "config_sections": ["physics.resistive", "physics.resistivity", "structured.parameters.ct_resistive_integrator"],
+    "conflicts_with": ["relativistic_mhd"],
+    "control_file": "config/modules/resistive_mhd.toml",
+    "depends_on": ["hydro", "electromagnetics"],
+    "display_name": "Resistive MHD & RKL2 Super-Time-Stepping",
+    "id": "resistive_mhd",
+    "summary": "Ohmic resistive EMF/diffusion fluxes, RKL2-Strang sub-stepping, and internal-energy resistive heating ledgers.",
+    "supported_backends": ["cpu", "cuda", "rocm"],
+    "supported_topologies": ["structured", "unstructured"],
+    "workspace_key": ""
+  }, {
+    "category": "relativistic",
+    "compile_flags": ["ENABLE_RMHD_MODULE"],
+    "config_sections": ["physics.equations", "structured.block_grid", "structured.parameters.rmhd_density", "structured.parameters.rmhd_pressure"],
+    "conflicts_with": ["hydro", "viscous_turbulence", "electromagnetics", "resistive_mhd", "implicit_solver", "flow_control_sources"],
+    "control_file": "config/modules/relativistic_mhd.toml",
+    "depends_on": [],
+    "display_name": "Special-Relativistic Ideal MHD (c = 1)",
+    "id": "relativistic_mhd",
+    "summary": "Special-relativistic ideal MHD with exact light speed c = 1, MUSCL-MC/HLL/UCT, and strict three-buffer root-finding rollback.",
+    "supported_backends": ["cpu", "cuda", "rocm"],
+    "supported_topologies": ["structured"],
+    "workspace_key": "relativistic"
+  }, {
+    "category": "time_integration",
+    "compile_flags": ["ENABLE_IMPLICIT_MODULE"],
+    "config_sections": ["structured.parameters.implicit", "structured.parameters.implicit_solver", "structured.parameters.dual_time", "structured.parameters.gmres_m"],
+    "conflicts_with": ["relativistic_mhd"],
+    "control_file": "config/modules/implicit_solver.toml",
+    "depends_on": ["hydro"],
+    "display_name": "Implicit LU-SGS & BDF2-GMRES",
+    "id": "implicit_solver",
+    "summary": "Dual-time BDF2, LU-SGS preconditioning, and matrix-free restarted GMRES workspaces on structured blocks.",
+    "supported_backends": ["cpu", "cuda", "rocm"],
+    "supported_topologies": ["structured"],
+    "workspace_key": "implicit_solver"
+  }, {
+    "category": "sources_control",
+    "compile_flags": ["ENABLE_FLOW_CONTROL_MODULE"],
+    "config_sections": ["structured.parameters.flow_forcing", "structured.parameters.fringe_enabled", "structured.parameters.diffrot_enabled", "structured.parameters.rotating_frame_enabled"],
+    "conflicts_with": ["relativistic_mhd"],
+    "control_file": "config/modules/flow_control_sources.toml",
+    "depends_on": [],
+    "display_name": "Flow Control, Fringe/Sponge & Sources",
+    "id": "flow_control_sources",
+    "summary": "Inlet fringe buffers, outlet sponge damping layers, body-force controllers, and case extension source hooks.",
+    "supported_backends": ["cpu", "cuda", "rocm"],
+    "supported_topologies": ["structured", "unstructured"],
+    "workspace_key": "flow_control"
+  }, {
+    "category": "diagnostics",
+    "compile_flags": ["ENABLE_DIAGNOSTICS_MODULE"],
+    "config_sections": ["structured.parameters.average", "structured.parameters.debug_nan", "structured.parameters.entropy", "structured.extensions"],
+    "conflicts_with": [],
+    "control_file": "config/modules/diagnostics_monitors.toml",
+    "depends_on": [],
+    "display_name": "Time-Averaging, Audits & Monitors",
+    "id": "diagnostics_monitors",
+    "summary": "Running time-average buffers, NaN/positivity diagnostics, CT energy-budget audits, and observer event hooks.",
+    "supported_backends": ["cpu", "cuda", "rocm"],
+    "supported_topologies": ["structured", "unstructured"],
+    "workspace_key": "diagnostics"
+  }],
+  "parameter_home_keys": {
+    "electromagnetics": ["B0", "B_rms_init", "B_rms_physical", "axis_inlet_dielectric_zero_gradient_velocity", "cr_glm", "external_magnetic_background_splitting", "external_magnetic_field", "isothermal_mhd", "isothermal_temperature"],
+    "flow_control_sources": ["Iperiodic_cebl", "Iperiodic_main", "L_phys", "L_total", "Omega_x", "Omega_x_max", "Omega_x_min", "cebl_Lx", "cebl_Nx", "cebl_forcing", "diffrot_enabled", "flow_forcing", "forcing_mode", "fringe_enabled", "fringe_lambda_max", "fringe_rise_fraction", "hit_forcing_A", "outlet_bc", "outlet_sponge", "p_back", "precursor_mean_path", "rotating_frame_enabled", "sponge_anchor_period", "sponge_rise_fraction", "sponge_sigma_max", "sponge_target_alpha", "sponge_target_period", "sponge_x_phys_start", "sponge_x_total", "trip_forcing", "wave_amp", "wave_inflow_override", "wave_m", "wave_omega", "x_rot_end", "x_rot_start"],
+    "hydro": ["Linear_ϕ", "filtering", "filtering_interval", "filtering_nonlinear", "filtering_rth", "filtering_s0", "gg_blend", "hybrid_ϕ1", "hybrid_ϕ2", "hybrid_ϕ3", "initial_state_mode", "interface_filter_enabled", "intf_filter_interval", "metric_ct_uniform_state", "reconstruction", "slip_wall_override", "structured_face_quadrature", "structured_metric_mode", "weno_z"],
+    "implicit_solver": ["dual_time", "dual_time_dt_growth_limit", "dual_time_start_step", "dual_time_sub_iters", "dual_time_tol", "gmres_m", "gmres_max_restarts", "gmres_tol", "implicit", "implicit_CFL", "implicit_CFL_max", "implicit_CFL_ramp_steps", "implicit_lusgs_sweeps", "implicit_solver", "implicit_start_step", "implicit_w_LU"],
+    "resistive_mhd": ["ct_resistive_hodge_compatible", "ct_resistive_integrator", "ct_resistive_internal_energy_ledger", "ct_rkl2_max_stages", "ct_rkl2_safety"],
+    "viscous_turbulence": ["C_s", "T_s", "dsrfg_C_sra", "dsrfg_Lt", "dsrfg_N_modes", "dsrfg_TI", "dsrfg_seed", "viscous_order", "wall_perturbation", "wall_perturbation_type"]
+  },
+  "riemann_solvers": {
+    "rmhd": ["hll", "hlld"],
+    "structured_hydro": ["hllc", "sw", "vl", "roe", "kep"],
+    "structured_mhd": ["rusanov", "hlld", "hlle", "kep"],
+    "unstructured_hydro": ["rusanov", "hllc"],
+    "unstructured_mhd": ["rusanov"]
+  },
+  "rmhd_parameter_keys": ["rmhd_density", "rmhd_pressure", "rmhd_bx", "rmhd_wave_amplitude", "rmhd_planar_modes", "rmhd_volume_modes", "rmhd_contact_speed", "rmhd_contact_amplitude", "rmhd_riemann_left", "rmhd_riemann_right", "rmhd_blast_radius", "rmhd_blast_pressure", "rmhd_blast_density", "rmhd_rotor_v0", "rmhd_rotor_radius", "rmhd_rotor_density", "rmhd_orszag_v0", "rmhd_cfl_mode", "rmhd_velocity_reconstruction", "rmhd_inflow_state", "rmhd_inflow_xlo", "rmhd_inflow_xhi", "rmhd_inflow_ylo", "rmhd_inflow_yhi", "rmhd_inflow_zlo", "rmhd_inflow_zhi"],
+  "schema_version": 1,
+  "structured_default_parameters": {
+    "C_s": 0.0,
+    "LTS": false,
+    "Linear_ϕ": 1.0,
+    "Lx": 1.0,
+    "Ma_target": 0.1,
+    "Omega_x": 0.0,
+    "R0": 0.5,
+    "Re_target": 1000.0,
+    "T_s": 1.0,
+    "adaptive_dt": true,
+    "average": false,
+    "average_directory": "AVG",
+    "avg_density_weighted": false,
+    "avg_step": 10,
+    "avg_total": 1000,
+    "cache_metrics": false,
+    "checkpoint_dir": "CHK",
+    "chk_out": false,
+    "cr_glm": 0.18,
+    "debug_nan": false,
+    "debug_sync": false,
+    "diagnostic_file": "",
+    "dt": 0.0001,
+    "dual_time": false,
+    "dual_time_dt_growth_limit": 1.5,
+    "dual_time_sub_iters": 5,
+    "dual_time_tol": 0.001,
+    "filtering": false,
+    "filtering_interval": 100,
+    "filtering_nonlinear": false,
+    "filtering_rth": 1.0e-5,
+    "filtering_s0": 0.02,
+    "flow_forcing": false,
+    "forcing_mode": 0,
+    "gg_blend": 0.0,
+    "gmres_m": 10,
+    "gmres_max_restarts": 2,
+    "gmres_tol": 0.001,
+    "gpu_vram_gb": 8.0,
+    "hartmann_max_b_l2": 0.15,
+    "hartmann_max_divb": 1.0e-11,
+    "hartmann_max_u_l2": 0.08,
+    "hit_forcing_A": 0.0,
+    "hybrid_ϕ1": 0.05,
+    "hybrid_ϕ2": 1.0,
+    "hybrid_ϕ3": 10.0,
+    "implicit": false,
+    "implicit_CFL": 10.0,
+    "implicit_lusgs_sweeps": 1,
+    "implicit_solver": "lusgs",
+    "keep_chk_num": 2,
+    "nthreads": [8, 4, 8],
+    "nthreads2": [16, 8, 8],
+    "plt_xdmf": true,
+    "restart": "none",
+    "rotating_frame_enabled": false,
+    "snapshot_checkpoints": false,
+    "snapshot_times": [],
+    "step_chk": 1000,
+    "structured_comm_overlap": false,
+    "trip_forcing": false,
+    "viscous_order": 2,
+    "wall_perturbation": false,
+    "wall_perturbation_type": 0,
+    "weno_z": true
+  }
+}

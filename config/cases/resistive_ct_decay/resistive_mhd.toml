@@ -1,0 +1,6 @@
+[physics]
+resistive = true
+resistivity = 0.05
+
+[structured.parameters]
+ct_resistive_integrator = "explicit"

@@ -1,0 +1,23 @@
+# Canonical module control template: hydro
+# Base hydrodynamics, Riemann solver selection, positivity policy, and reconstruction controls.
+
+[physics]
+equations = "compressible"
+gamma = 1.4
+gas_constant = 1.0
+wall_temperature = 0.0
+
+[numerics]
+order = 7
+riemann = "hllc"
+cfl = 0.3
+density_floor = 0.0
+pressure_floor = 0.0
+
+[structured.parameters]
+reconstruction = "conservative"
+weno_z = true
+filtering = false
+filtering_interval = 100
+interface_filter_enabled = false
+structured_face_quadrature = 2

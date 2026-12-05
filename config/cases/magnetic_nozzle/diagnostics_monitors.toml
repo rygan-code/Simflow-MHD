@@ -1,0 +1,11 @@
+[ct_audits]
+
+[ct_capture]
+
+[flow_monitors]
+entropy_reference_density = 5.0e-5
+
+[runtime_checks]
+debug_nan = true
+
+[time_average]

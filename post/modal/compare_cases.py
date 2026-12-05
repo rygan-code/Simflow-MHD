@@ -24,7 +24,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 from io_coeff import prepare_for_spod
 from spod import spod_all_modes, spod_spectrum
-from helicity import compute_vorticity_spectral, modal_helicity, helical_decomposition
+from helicity import compute_vorticity_spectral, modal_helicity, helical_decomposition, helicity_spectrum
 from energy_transfer import compute_transfer_matrix
 from transport import compare_axial_transport
 from visualize import (plot_spod_spectrum, plot_helicity_spectrum,
@@ -47,9 +47,10 @@ def analyze_single_case(modal_dir, label, out_dir, verbose=True):
                           grid["theta_grid"])
     E_plus, E_minus = helical_decomposition(u_hat, grid["r_grid"],
                                             grid["x_grid"], grid["theta_grid"])
+    helicity_modes, helicity_freqs, H_spectrum = helicity_spectrum(H, t_stamps, dt)
 
     # 能量传递
-    modes_calc = list(range(min(len(m_arr), 8)))
+    modes_calc = list(m_arr[:8])
     T, _ = compute_transfer_matrix(u_hat, grid["r_grid"], grid["x_grid"],
                                     grid["theta_grid"], modes=modes_calc)
 
@@ -59,7 +60,8 @@ def analyze_single_case(modal_dir, label, out_dir, verbose=True):
     plot_spod_spectrum(m_arr, f_arr, spectrum,
                        os.path.join(out_dir, f"spod_spectrum_{label}.png"),
                        title=f"SPOD Spectrum - {label}")
-    plot_helicity_spectrum(m_arr, f_arr, H, E_plus, E_minus,
+    plot_helicity_spectrum(helicity_modes, helicity_freqs, H_spectrum,
+                           E_plus.sum(axis=1), E_minus.sum(axis=1),
                            os.path.join(out_dir, f"helicity_{label}.png"),
                            title=f"Helicity - {label}")
     plot_transfer_matrix(T, modes_calc,
@@ -69,6 +71,7 @@ def analyze_single_case(modal_dir, label, out_dir, verbose=True):
     return {
         "u_hat": u_hat, "spectrum": spectrum, "m_arr": m_arr, "f_arr": f_arr,
         "H": H, "E_plus": E_plus, "E_minus": E_minus, "T": T,
+        "H_spectrum": H_spectrum, "helicity_freqs": helicity_freqs,
         "grid": grid, "t_stamps": t_stamps, "dt": dt,
     }
 
@@ -85,11 +88,8 @@ def compare_three_cases(caseA_dir, caseB_dir, caseC_dir, out_dir):
         return results
 
     # 轴向输运对比
-    grid = list(results.values())[0]["grid"]
-    cases_u = {k: v["u_hat"] for k, v in results.items()}
-    transport = compare_axial_transport(cases_u, grid["r_grid"],
-                                        grid["x_grid"], grid["theta_grid"])
-    plot_axial_transport(transport, grid["x_grid"],
+    transport = compare_axial_transport(results)
+    plot_axial_transport(transport, None,
                          os.path.join(out_dir, "axial_transport_compare.png"))
 
     # SPOD 谱对比图

@@ -1,0 +1,32 @@
+initializer = "BrioWu"
+name = "unstructured_resistive_ct"
+
+[backend]
+device = "cpu"
+mesh_type = "unstructured"
+
+[mesh]
+cells = [128, 2, 2]
+kind = "cartesian"
+lower = [0.0, 0.0, 0.0]
+upper = [1.0, 0.02, 0.02]
+
+    [mesh.boundaries]
+    xhi = "zero_gradient"
+    xlo = "zero_gradient"
+    yhi = "zero_gradient"
+    ylo = "zero_gradient"
+    zhi = "zero_gradient"
+    zlo = "zero_gradient"
+
+[modules]
+enabled = ["hydro", "electromagnetics", "resistive_mhd"]
+
+[output]
+directory = "PLT/unstructured_resistive_ct"
+write = true
+
+[time]
+final_time = 0.01
+max_steps = 10000
+output_interval = 100

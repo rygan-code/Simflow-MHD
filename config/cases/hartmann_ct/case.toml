@@ -1,0 +1,56 @@
+initializer = "Hartmann"
+name = "hartmann_ct"
+
+[backend]
+device = "auto"
+mesh_type = "structured"
+
+[environment]
+HDF5_USE_FILE_LOCKING = "FALSE"
+
+[mesh]
+kind = "hdf5"
+path = "Benchmark/HARTMANN_CT/MESH"
+
+[modules]
+enabled = ["hydro", "viscous_turbulence", "electromagnetics", "resistive_mhd", "flow_control_sources", "diagnostics_monitors"]
+
+[output]
+directory = "Benchmark/HARTMANN_CT"
+write = false
+
+[parallel]
+enabled = true
+gpu_aware = false
+partitioner = "auto"
+
+[structured]
+extensions = ["config/extensions/hartmann_ct.jl"]
+ghost_width = 4
+periodic = [true, false, true]
+precision = "float64"
+
+    [structured.parameters]
+    LTS = false
+    Lx = 1.0
+    Ma_target = 0.05
+    R0 = 1.0
+    Re_target = 1.1832159567382448
+    adaptive_dt = false
+    cache_metrics = false
+    chk_out = false
+    dt = 0.001
+    gpu_vram_gb = 8.0
+    hartmann_max_b_l2 = 0.15
+    hartmann_max_divb = 1.0e-11
+    hartmann_max_u_l2 = 0.08
+    nthreads = [8, 4, 4]
+    nthreads2 = [8, 8, 4]
+    plt_xdmf = false
+    restart = "none"
+    step_chk = 5000
+
+[time]
+final_time = 100.0
+max_steps = 5000
+output_interval = 5000

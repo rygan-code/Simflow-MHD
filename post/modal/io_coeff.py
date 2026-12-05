@@ -57,8 +57,10 @@ def load_coefficients(modal_dir, components=("u", "ur", "uth"), verbose=True):
         r_grid = f["r_grid"][:]
         theta_grid = f["theta_grid"][:]
         x_grid = f["x_grid"][:]
-        nmodes, nrad, nx = f["u_hat"].shape
         comp_names = [c + "_hat" for c in components]
+        nmodes, nrad, nx = _read_coeff_array(f, comp_names[0]).shape
+        if (nrad, nx) != (len(r_grid), len(x_grid)):
+            raise ValueError("coefficient axes do not match r_grid and x_grid")
 
     Nt = len(files)
     u_hat = np.zeros((Nt, nmodes, nrad, nx, len(components)), dtype=np.complex128)
@@ -70,7 +72,10 @@ def load_coefficients(modal_dir, components=("u", "ur", "uth"), verbose=True):
             t_stamps[i] = f.attrs["time"]
             steps[i] = f.attrs["step"]
             for j, cname in enumerate(comp_names):
-                u_hat[i, :, :, :, j] = f[cname][:]
+                values = _read_coeff_array(f, cname)
+                if values.shape != (nmodes, nrad, nx):
+                    raise ValueError(f"inconsistent coefficient shape in {fpath}: {cname}")
+                u_hat[i, :, :, :, j] = values
 
     grid = {"r_grid": r_grid, "theta_grid": theta_grid, "x_grid": x_grid}
 
@@ -80,6 +85,19 @@ def load_coefficients(modal_dir, components=("u", "ur", "uth"), verbose=True):
               f"Δt={np.diff(t_stamps)}")
 
     return u_hat, t_stamps, grid, steps
+
+
+def _read_coeff_array(handle, name):
+    """Return (mode, radius, x); legacy Julia files use reversed HDF5 axes."""
+    axis_order = handle.attrs.get("coefficient_axis_order", "x,radius,mode")
+    if isinstance(axis_order, bytes):
+        axis_order = axis_order.decode("ascii")
+    values = handle[name][:]
+    if axis_order == "x,radius,mode":
+        return values.transpose(2, 1, 0)
+    if axis_order == "mode,radius,x":
+        return values
+    raise ValueError(f"unsupported coefficient_axis_order: {axis_order}")
 
 
 def extract_step(fpath):

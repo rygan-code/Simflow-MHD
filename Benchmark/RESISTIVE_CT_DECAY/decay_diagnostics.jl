@@ -1,21 +1,23 @@
 using Printf
 
 if !@isdefined(MHD_SI_UNITS_LOADED)
-    include(joinpath(@__DIR__, "..", "..", "src", "core", "mhd_units.jl"))
+    include(joinpath(@__DIR__, "..", "..", "src", "core", "state", "mhd_units.jl"))
 end
 
 function resistive_ct_decay_initial_amplitude(block)
     amplitude = Float64(decay_amplitude)
-    if !(isdefined(@__MODULE__, :ct_cell_b_recovery) &&
-         ct_cell_b_recovery == CT_CELL_B_POINT6)
+    if !isdefined(@__MODULE__, :ct_cell_b_recovery) ||
+       !(ct_cell_b_recovery in (Int32(2),CT_CELL_B_POINT6))
         return amplitude
     end
 
-    # The vector-potential initializer stores exact face averages. POINT6 then
-    # applies its five-point average-to-point deconvolution in the x direction.
-    # Use that same discrete transfer function as the t=0 benchmark reference.
+    # The vector-potential initializer stores exact transverse face averages.
+    # LSQ2 retains their sinc transfer; POINT6 additionally deconvolves them.
+    # Startup preserves primitive pressure against that recovered field, so
+    # amplitude and initial discrete total must use the same declared transfer.
     theta = 2pi / block.Nx
     face_average = sin(theta/2) / (theta/2)
+    ct_cell_b_recovery == Int32(2) && return amplitude*face_average
     point6_symbol = 1067/960 - (29/240)*cos(theta) +
                     (3/320)*cos(2theta)
     return amplitude * face_average * point6_symbol
@@ -99,7 +101,9 @@ function resistive_ct_decay_metrics(block, time)
     )
 end
 
-function verify_resistive_ct_decay(block, time; output_dir=@__DIR__)
+function verify_resistive_ct_decay(block, time; output_dir=@__DIR__,
+                                  max_amplitude=0.03,max_total=1e-10,
+                                  max_closure=0.03,max_divb=1e-11)
     metrics = resistive_ct_decay_metrics(block, time)
     mkpath(output_dir)
     path = joinpath(output_dir, "resistive_ct_decay_summary.dat")
@@ -120,18 +124,6 @@ function verify_resistive_ct_decay(block, time; output_dir=@__DIR__)
         metrics.heating_closure_error, metrics.divb_l2, metrics.divb_linf,
     )
 
-    max_amplitude = parse(Float64, get(
-        ENV, "RESISTIVE_CT_DECAY_MAX_AMPLITUDE_REL", "0.03",
-    ))
-    max_total = parse(Float64, get(
-        ENV, "RESISTIVE_CT_DECAY_MAX_TOTAL_REL", "1e-10",
-    ))
-    max_closure = parse(Float64, get(
-        ENV, "RESISTIVE_CT_DECAY_MAX_HEATING_CLOSURE", "0.03",
-    ))
-    max_divb = parse(Float64, get(
-        ENV, "RESISTIVE_CT_DECAY_MAX_DIVB", "1e-11",
-    ))
     metrics.amplitude_relative_error <= max_amplitude || error(
         "resistive CT amplitude error $(metrics.amplitude_relative_error) exceeds $max_amplitude",
     )

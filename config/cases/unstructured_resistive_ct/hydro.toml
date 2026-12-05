@@ -1,0 +1,10 @@
+[numerics]
+cfl = 0.2
+density_floor = 1.0e-8
+order = 2
+pressure_floor = 1.0e-8
+riemann = "rusanov"
+
+[physics]
+gamma = 1.6666666666666667
+gas_constant = 1.0

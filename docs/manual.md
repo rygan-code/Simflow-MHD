@@ -1,13 +1,55 @@
-# OpenCFD-FVM-CUDA 理论、算法与使用手册
+# Simflow 理论、算法与使用手册
 
-OpenCFD-FVM-CUDA 是一个面向结构化多块网格的可压缩流有限体积求解器，支持
+## 当前配置入口与外部磁场
+
+具名算法验证范围、原配置默认和迁移限制可在[同源报告](classic_algorithm_capabilities.md)、
+CLI `bin/run_case.jl --capabilities`及桌面“能力”页读取。原静态冻结与原版本资格保持；实例参数和模板显式值不成为默认，
+当前case的配置校验、数值资格和硬件资格分别判断。
+
+结构化和非结构化算例均支持类型化配置与原生 `run_case!`，参见[原生算例 API](native_case_api.md)。
+
+### 按需模块装配与 CLI 查询（`[modules]` / `--modules`）
+
+求解器功能按 `SolverModule` 插件按需加载：可通过算例 TOML 的 `[modules]` 表（`enabled = ["hydro", ...]`）显式选择，或在省略 `[modules]` 时保持与历史扁平配置的自动最小推断。启用前可用 `--validate-only` 输出实际装配的模块集合（`modules=... explicit_modules=...`），也可冷查询完整模块目录、依赖与冲突图：
+
+```bash
+julia --project=. bin/run_case.jl --modules --format markdown
+julia --project=. bin/run_case.jl --modules --format json
+julia --project=. bin/run_case.jl config/cases/rmhd_alfven --validate-only
+```
+
+完整模块说明与生成门参见 [SolverModule 目录](solver_modules.md) 与 `scripts/render_solver_modules.jl --check`。
+
+非结构化后端（`Float64`）提供独立的 `[checkpoint]` 配置，支持单进程与同分区多 rank 下的 HDF5 状态保存与严格校验恢复（保留守恒量 `U`、GLM `psi`、CT 面磁通与累计时间步）；相关配置字段、重启语义与多块分区约束参见[原生算例 API](native_case_api.md)。
+
+[源码逐文件导览](src_source_guide_zh.md)按当前职责目录列出实现；本文算法段落中的常量名描述底层语义，
+应用层通常通过 TOML 的通用字段或 `structured.parameters` 设置它们。
+
+外部磁场用于结构化 CT-MHD。解析模型给出矢势，数值层以边线积分构造面磁通。
+未启用背景分裂时，初始总场交由 CT 演化；启用 `external_magnetic_background_splitting` 时，
+固定背景 `B0` 与演化扰动分别表示，磁场边界也使用相同背景模型。
+它不模拟线圈电源电路。GLM、纯可压缩和非结构化路径不使用该接口。
+
+在配置中选择 MHD、CT 和外场选项，在 `structured.extensions` 指向的扩展中定义模型，例如：
+
+```julia
+const external_magnetic_field_model =
+    AxisymmetricMagneticNozzleField(1.0, 0.0, 0.5, 5.0)
+```
+
+扩展在数值类型存在之后、状态初始化之前加载。模型类型位于
+`src/physics/initial_conditions/external_magnetic_field.jl`，离散构造位于
+`src/numerics/ct/magnetic/ct_external_field.jl`，配置应用位于
+`src/solver/runtime/external_magnetic_field_runtime.jl`。轴对称模型由场强、过渡中心、长度及膨胀比
+确定磁场与矢势；初始化、重启和能量处理的具体约束以所选总场/分裂路径为准。
+
+Simflow 是一个面向结构化多块网格的可压缩流有限体积求解器，支持
 CPU、CUDA、ROCm 和 MPI。它可以求解可压缩 Euler/Navier-Stokes 方程，也可以求解
 MHD；MHD 又分为格心 GLM 清理和交错网格 Constrained Transport（CT）两条路径。
 
 这本手册按“先建立图像，再阅读公式，最后进入实现”的顺序编写。正文用于学习和
-使用求解器；完整的数组尺寸、配置表、文件格式和验证记录放在
-[开发者参考](reference/implementation_contracts.md) 中。需要修改内核或核对精度结论时，
-再查阅该附件。
+使用求解器；精确的数组尺寸、配置约束和文件格式以 `src/` 实现及 `tests/` 回归测试
+为准。
 
 ## 1. 先认识这个求解器
 
@@ -70,8 +112,7 @@ flowchart TD
 - 准备运行算例：第 8、9 章。
 - 排查负压、能量发散或 `div B`：第 10 章。
 - 研究高阶精度：第 4、6、11 章。
-- 修改代码：正文读完后查阅
-  [开发者参考](reference/implementation_contracts.md)。
+- 修改代码：正文读完后，从 `tests/runtests.jl` 找到对应回归测试，再核对 `src/` 实现。
 
 ## 2. 网格、控制体与数据位置
 
@@ -160,8 +201,7 @@ ghost 有三种来源：
 虽然按 `Nprim=6` 容量分配，但实际消息槽数是 `Ncons=5`。MHD/CT 还需要同步面磁通
 和共享 edge 的有向 EMF，不能只交换格心 `Q`。
 
-完整数组维度和所有权表见
-[开发者参考](reference/implementation_contracts.md#数据位置与所有权契约)。
+数组维度和所有权由 `Block` 定义、分配代码及对应 I/O/halo 测试共同约束。
 
 ## 3. 控制方程与热力学
 
@@ -284,6 +324,13 @@ Lie 分裂，整体为一阶。`:rkl2_strang` 则按“RKL2 电阻半步、理�
 2. 在面法向的一维局部坐标中求数值通量；
 3. 乘面面积并按方向累加到相邻控制体。
 
+结构网格的面面积向量由边几何势的闭合环路得到：每条边计算
+`0.5*∫r×dr`，再按面方向求和。边上的坐标采用 2/4/6 点 Lagrange 插值，
+积分对该插值多项式精确；不能用边中点坐标乘中点导数代替整条边的积分。
+平移坐标后，每条边新增 `0.5*a×(r_end-r_start)`，闭合面上这些增量相消，
+因此面法向不依赖坐标原点。多块及周期镜像同步也使用这个端点位移。
+CT 向量势初始化复用相同边积分。度量缓存算法版本已更新为 9，旧缓存不会被复用。
+
 ### 4.2 重构不是普通插值
 
 重构的输入是控制体平均量，输出是界面左右侧的极限值。二阶时平均值和格心点值的
@@ -314,12 +361,26 @@ flowchart LR
 互相污染。特征重构先用局部 Jacobian 的左右特征向量把状态投影到各个波族，分别做
 WENO，再投影回来。
 
-可压缩路径的实际开关是 `eigen_reconstruction`。历史变量 `character` 仍可在部分
+可压缩路径的实际开关是 `reconstruction`。历史变量 `character` 仍可在部分
 配置片段中看到，但生产 dispatch 不消费它。
+顶层入口按变量类型分开：`Conser_reconstruct_i/j/k` 只做守恒分量，
+`Prim_reconstruct_i/j/k` 只做原始分量，`Eigen_reconstruct_i/j/k` 只做特征分量；
+`reconstruction` 只负责三选一，不在这些内核内部重复读取。
+Conser/Prim 共享 ghost、几何、CT face-B、通量写回等 setup/finish helper，
+变量重构核心分别独立。
 
 MHD 特征系比 Euler 更复杂，包含快/慢磁声波、Alfven 波、接触波和退化状态。程序在
 局部正交基中构造 eigensystem，并对退化范数、密度和压力做检查。第 6 章说明它如何
 与 HLLD 配合。
+
+GLM (`ct_mode=false`) 的间断区使用七波 MHD 特征系，加上独立的两条清理波
+`(Bn ± psi/ch)/2`。先分别从左右重构正、负清理波，得到共同的面法向磁场和 `psi`，
+再对其余七个 primitive 自由度做特征重构。它沿用传感器选择 WENO7、WENO5 或
+minmod，并保留九个守恒分量；光滑区仍使用原有线性重构。三个方向及内外区域计算
+模式共用这套 GLM 重构。生产通信重叠仍仅限满足条件的可压缩算例，GLM 请求该开关
+时保持同步路径。入口 `characteristic=true` 对应实际的 `reconstruction=:eigen`。
+该方法复用 CT 路径的 MHD 特征代数，不依赖 CT 的面磁通存储，也不使用五变量 Euler
+特征系。算法分解见 [Mignone 等 (2010), §3.1](https://arxiv.org/abs/1001.2832)。
 
 ### 4.4 Riemann 通量与 KEP 混合
 
@@ -393,6 +454,10 @@ interblock 的切向导数会退到 `gradCell2`，`gg_blend` 只混合 cross der
 filter 在时间循环内修改 `U`，interface filter 还会改写接口附近状态。它们可以抑制
 棋盘格或高频噪声，但也会改变守恒量和有效耗散。分析结果时，应记录滤波类型、强度、
 间隔和作用区域。
+
+`interface_filter_enabled=true` 只在全局拓扑中存在接口时启用相应任务。无接口
+算例会省去守恒归约、零修正以及滤波后的第二套边界/halo 更新；各 rank 通过
+一次全局判断选择相同任务图。接口连通分量在求解初始化时建立并复用。
 
 `LES_smag` 和 `LES_wale` 在若干入口中可读取，但当前生产粘性核没有把相应涡粘性加入
 `mu`；它们不能视为已经实现的 LES 模型。
@@ -537,6 +602,10 @@ flowchart LR
 `adaptive_dt=true` 时，程序依据声速、流速、面面积和体积估计局部 CFL 限制；粘性
 计算还会加入扩散限制。普通显式计算对所有 cell、block 和 rank 取全局最小值。设
 `adaptive_dt=false` 时，入口脚本给出的固定 `dt` 直接生效。
+普通显式与隐式物理时间推进会在源项、边界和各 stage 运行之前，将最后一步
+裁剪到剩余物理时间，因此最终状态对应设定的终时。LTS 仍使用局部 CFL 步长，
+按稳态伪时间迭代理解。GLM 清理波速从物理域 Q 直接归约，不占用 `LTS_dt`。
+POINT6 的普通 RK、LTS 与隐式 RHS 共用相同的切向面通量偏移约定。
 
 需要特别区分三种用途：
 
@@ -546,11 +615,61 @@ flowchart LR
 - 隐式 LU-SGS 和 dual-time 是实验路径。`dual_time=true` 只有在 `implicit=true` 时才有
   完整的状态分配；CT 当前主动拒绝 implicit 和 LTS。
 
+`implicit=true, dual_time=true` 使用变步长 BDF2。设当前物理步长为 `h`、上一已接受
+步长为 `h_prev`，`r=h/h_prev`，时间导数采用
+`((1+2r)/(1+r)*U_new -(1+r)*U_n +r^2/(1+r)*U_nm1)/h`。
+源项、LU-SGS 对角项和 GMRES 时间项共用同一组系数。首步以 backward Euler 建立
+历史；只有外层非线性残差通过 `dual_time_tol` 后才推进历史。达到
+`dual_time_sub_iters` 但未收敛会报错，不会作为已接受物理步继续运行。
+`dual_time_tol` 现在表示相对非线性残差，必须在 `(0, 1)` 内。先将每个 cell 的
+体积积分残差除以物理体积，再取绝对值最大值；每个 block 以本物理步的初始残差
+为固定基准，外层取所有 block/rank 的最大相对值。低于由精度、状态量级和步长
+估计的舍入误差下限时记为零。默认 `1e-3` 要求残差至少下降三个数量级，不能再
+依赖小网格体积让初始残差直接通过；旧的绝对残差容差需要按此语义重新选择。
+`dual_time_dt_growth_limit` 默认 `1.5`，限制相邻已接受步长的增长，可设为不小于 1
+的有限值；它不替代 CFL 和非线性收敛控制。
+
+`implicit_solver=:gmres` 仅在 `implicit=true, dual_time=true` 的 BDF 路径中消费该选择，
+采用各块内部的 GMRES(m)。普通隐式使用 LU-SGS 或 debug Jacobi；配置驱动入口会拒绝
+普通隐式显式选择 GMRES，并说明 dual-time 要求，不会自动更换算法。
+该入口保护不覆盖任意直接 include 常量或底层算子调用。GMRES 由 `gmres_m`、
+`gmres_max_restarts` 和 `gmres_tol` 控制。重启保留当前增量，并重新计算 `b-A*x`。
+返回的线性残差是预条件系统的真实残差，外层仍单独检查非线性残差。Jv 对基态和
+扰动态使用相同的状态恢复、通量、粘性及现有体源项流程；shock sensor、重构
+系数和谱半径在一次局部线性求解中冻结。物理边界与同块本地周期边界随扰动更新，
+远端 halo 在内层冻结，由外层统一同步，因此它不是跨 MPI ranks 的全局 Krylov 求解。
+
+新的隐式 checkpoint 保存 `U/Un/U_nm1`、已接受的 `current_dt`、
+`implicit_history_schema_version` 和 `bdf2_history_valid`。旧文件缺少有效历史标记时，
+恢复后用一个 backward Euler 步重建历史，不猜测旧文件中的上一步长。通用
+checkpoint 按全局分区中的全部 block ID 写出；局部 payload 准备、写出和元数据完成
+都经过成功/失败汇总，随后发布 `chk-<step>-complete.h5` 完成标记，再执行旧文件
+回收。标记记录全部 block、相关文件和大小；只有标记及其文件清单验证通过的
+快照才参与保留数量计算。失败留下的部分文件和没有标记的旧格式文件不会自动
+删除；旧格式文件仍可用于恢复。保存较早的重启步时也会保留刚完成的当前快照。
+这不是整个快照的原子替换，覆盖同一步仍会先使原完成标记失效。POINT6 的
+rank-local sidecar 仍要求与保存时相同的分区布局。
+
 即使空间算子在光滑区达到六阶或七阶，固定 CFL 意味着 `dt` 通常与网格尺度 `h`
 同比缩小。SSP-RK3 的全局时间误差是三阶，因此固定非零终时的端到端收敛最终最多
 显示三阶。验证空间高阶时，必须单独设计时间误差不占主导的试验，第 11.4 节给出方法。
 
 ### 7.3 物理边界、rank halo 和 interblock ghost 不是一回事
+
+`structured_comm_overlap=true` 可试用普通可压缩流的通信与内部通量重叠。当前只允许
+单块每 rank、无 interblock 连接、midpoint 面通量、无 CT 且确有内部 stencil 的配置，默认关闭。
+任务图的 U-halo 事务在双缓冲 MPI 请求发出后启动独立 stream 的内部重构。在
+原始变量 halo 恢复（同时会重写真实单元外壳）之前等待该 stream，随后边界
+重构消费共享通量。法向重构的 `[-3,+4]` stencil 完全落在真实单元
+中，切向不读取 halo；x→y→z 的交换完成顺序保留，用于传播角点。POINT6、多块
+共享 scratch 和 CT 继续使用同步路径。CPU staging 与 GPU-aware 使用相同的请求
+顺序；GPU-aware 需要目标 MPI 实际支持设备指针，不能仅凭 CUDA 可用就启用。
+
+非结构 CT 在初始化时通过接口拓扑解析唯一的最低 rank owner，并缓存 owner 到
+所有共享者的直接路线。每个 stage 只 pack/unpack 接口边值，按规范方向传递 owner
+的 EMF，再转换回各 rank 的局部方向；不进行平均，也不再执行 `nranks-1` 轮传播。
+接口数值缓冲会复用，非 GPU-aware 模式只在这些缓冲上进行 host/device 拷贝。
+通信计划随网格及 communicator 生效，重新分区后必须重建。
 
 三者都在数组外层写 ghost，但来源不同：
 
@@ -605,16 +724,16 @@ canonical owner 或 edge 符号修复。
 
 ## 8. 程序架构、GPU 与 MPI
 
-### 8.1 没有 module 的 include-chain
+### 8.1 包入口与单算例特化模块
 
-本项目没有把代码封装成一个 Julia module。入口脚本先定义精度、方程类型、后端和大量
-`const` 配置，然后按顺序 `include()` 物理、网格、重构、通量、边界、CT、I/O 和 solver。
-这种结构让编译期常量容易进入 GPU kernel，也使老算例可以直接覆盖配置；代价是配置
-依赖顺序较强，同名全局量的来源不容易从局部文件看出来。
+`src/Simflow.jl` 提供配置和公开运行 API。原生执行为每个算例建立独立 Module，先固化精度、
+方程、设备及规范配置，再按显式 include 链加载物理、网格、数值和求解器实现。
+核函数仍利用编译期常量特化；本次职责划分没有将全部算法改写为独立类型系统。
 
-阅读入口脚本时，应先找 `include("physics.jl")`。`FT`、`equation_type`、`ct_mode` 等
-决定数组布局和方法分支的常量必须在它之前定义。不要把某个 benchmark 的
-`run_config.jl` 当作独立程序：它通常只是被真正入口 include 的配置片段。
+`src/core` 保存配置与状态，`physics` 保存物理规则，`numerics` 保存空间离散，
+`time` 保存时间积分算法；`solver` 管理生命周期、资源和任务回调，`parallel` 管理通信，
+`diagnostics` 管理观测。完整路径见[源码导览](src_source_guide_zh.md)。
+新增应用配置经 CaseConfig 进入求解器，专用物理/观测通过扩展钩子提供，无需向 Main 注入常量。
 
 ### 8.2 `Block` 是一个局部计算域
 
@@ -635,13 +754,14 @@ canonical owner 或 edge 符号修复。
 
 ### 8.3 后端怎样选择
 
-`gpu_backend.jl` 根据入口在 include 前导入的包决定数组和 kernel 启动方式：导入 CUDA
-使用 `CuArray/@cuda`，导入 AMDGPU 使用 `ROCArray/@roc`，两者都不导入则使用 CPU
-数组和任务模拟。这是入口级选择，不是运行时命令行开关。
+`backend.device` 可为 `cpu`、`cuda`、`rocm` 或 `auto`。显式配置优先，只有 `auto` 才查询
+`OPENCFD_DEVICE`；最终自动探测依次尝试 CUDA、ROCm 和 CPU。`gpu_backend.jl` 根据
+`EFFECTIVE_DEVICE` 选择数组与内核，即使失败探测留下包绑定，也不会覆盖最终设备。
+独立 include 且未定义该值时，保留按已导入包选择后端的行为。
 
-后端抽象保证相同的算法入口可以映射到不同设备，但不意味着所有组合都已做同等回归。
-尤其是 MPI 是否支持 device pointer，取决于外部 MPI 构建。设置 `gpu_aware_mpi=true`
-只表示程序直接传设备缓冲，不会自动探测底层 MPI 是否真的 GPU-aware。
+后端抽象不意味着所有数值组合都已做同等回归。MPI 能否接收设备指针取决于外部 MPI 构建；
+`gpu_aware_mpi=true` 不会替用户安装或探测底层 GPU-aware MPI。MPI 是进程级资源，
+单次原生算例收尾释放自身缓冲和文件，不执行进程级 MPI 终止。
 
 ### 8.4 MPI 数据怎样移动
 
@@ -684,39 +804,38 @@ julia --project=. -e "using Pkg; Pkg.instantiate()"
 `block_connectivity.h5` 和各 block 的 `mesh_b<id>.h5`。`Utils/gen_butterfly_fvm.jl`
 生成的是 `MESH_COARSE` 和 `MESH_FINE` 片段，并不会自动提供基线入口所需的 `MESH`。
 
-网格一旦改变，尤其是 `NG`、连接关系、分区或 ghost 坐标语义改变，应删除或显式失效
-旧的 metrics cache。cache 文件没有完整 schema version，文件名也没有把所有几何语义
-编码进去。
+metrics cache key 已包含数值精度 `FT` 和 ghost 层数 `NG`。若连接关系、坐标或 metric
+文件格式发生改变，仍应删除旧 cache；当前 cache 尚无独立 schema version。
 
-### 9.2 入口脚本和配置片段
+### 9.2 原生配置与便利入口
 
-仓库根目录的 `run_pipe.jl`、`run_pipe_cebl_diffrot.jl` 等是完整入口。它们负责初始化
-MPI、选择后端、include 全部实现并调用时间循环。`Benchmark/SOD/run_config.jl`、
-`Benchmark/TGV/run_config.jl`、`Benchmark/BL/run_config.jl` 和
-`Benchmark/PIPEFLOW/run_config.jl` 只是配置片段，不能单独执行。
+`bin/run_case.jl` 读取 TOML，支持 `--validate-only` 和 `--set section.key=value`。
+结构化与非结构化均直接运行原生后端，旧 `mode="legacy_entry"` 及入口代理已移除。
+`run/` 和 Benchmark 便利入口解析已有算例参数、保留其默认 profile，然后构造 CaseConfig。
+应用层不依赖临时改写进程 ARGS/ENV。细节见[原生算例 API](native_case_api.md)。
 
-开始一次新计算前，至少核对：
+```powershell
+julia --project=. bin/run_case.jl config/cases/orszag_tang_2d --validate-only
+julia --project=. bin/run_case.jl config/cases/orszag_tang_2d --set time.max_steps=10
+```
 
-- `FT`、`equation_type` 和 `ct_mode`；
-- `mesh_dir`、周期方向、六个面的 BC 与参数；
-- inviscid reconstruction、Riemann solver、粘性开关和阶数；
-- `adaptive_dt/CFL` 或固定 `dt`，以及终止步数或终时；
-- forcing、filter、sponge、fringe 是否真的属于该物理问题；
-- PLT、CHK、AVG 的开关、间隔和磁盘空间；
-- restart 文件是否与当前网格、方程布局和精度兼容。
+结构化 `numerics.order` 当前仅接受 7，表示基础 UP7/CD6 载体。CT PLM2/WENO7 通过
+`structured.parameters.ct_characteristic_reconstruction` 选择，不应以 `order=2` 替代。
+网格、物理边界、时间积分、源项、输出及重启约束仍需与算例相符。
+初始化后 `effective_case.toml` 记录已采用的默认/派生参数、实际设备和允许记录的环境键。
 
 ### 9.3 最小运行示例
 
 单 rank pipe 入口的典型调用为：
 
 ```powershell
-julia --project=. run_pipe.jl 100
+julia --project=. run/baseline/pipe_baseline.jl 100
 ```
 
 多 rank 则由 MPI 启动，例如：
 
 ```powershell
-mpiexec -n 4 julia --project=. run_pipe.jl 1000
+mpiexec -n 4 julia --project=. run/baseline/pipe_baseline.jl 1000
 ```
 
 具体 MHD benchmark 通常自带网格生成器。以二维 Orszag-Tang 为例：
@@ -739,6 +858,13 @@ julia --project=../.. ot_diagnostics.jl stats.dat
 - `PLT/plt-<step>-b<bid>.h5`：每个 block 的格心场；`plt-<step>.xmf` 供 ParaView 打开。
 - `AVG/avg-<step>-b<bid>.h5`：按配置累计的平均场。
 - `CHK/chk-<step>-b<bid>.h5`：重启状态和 step/time；CT 还必须保存守恒平均与三组面磁通。
+- `CHK/chk-<step>-manifest.toml`：新结构化 accepted 快照的表示、布局、文件组与 SHA。
+- `CHK/chk-<step>-complete.h5`：唯一管理器的完成标记；新 schema2 校验 payload 与 manifest 的大小及 SHA，旧组保 schema1。
+
+新结构化生产 CHK 在整个 post 成功并提交物理时钟后捕获。接受前 post 失败不发布新组；
+接受后的写盘失败保留已接受时钟并报告 I/O 失败，不提供整步回滚。复制、散列与保留检查
+有实际 I/O 成本。marker 表示逻辑发布，文件系统断电持久和完整重启等级需单独验证；
+新 manifest 的模型/表示兼容 reader 与实际续算仍分别由 P5-B.3/B.4 验收。
 
 在 ParaView 中优先打开 `.xmf`，先检查一个 block 的网格和一个标量，再加载全多块数据。
 若几何错位，先排查 XDMF、节点和 block offset；若只有接口处场不连续，再排查 ghost 与
@@ -748,9 +874,8 @@ connectivity。
 重启不能只读取旧格式的 primitive `Q`，因为点值 `Q` 无法唯一恢复守恒平均和权威面磁通；
 缺少这些数据时程序应拒绝，而不是静默重解释。
 
-当前部分 benchmark verifier 仍查找旧命名，如 `plt-<step>.h5` 或
-`plt_b<bid>-<step>.h5`，而 writer 使用 `plt-<step>-b<bid>.h5`。运行 verifier 前应先核对
-文件名，不要把“找不到文件”误判成数值计算失败。
+统一 benchmark verifier 与 writer 均使用 `plt-<step>-b<bid>.h5`；TGV 的物理时间从
+同一步的 `plt-<step>.xmf` 读取。
 
 ## 10. 诊断：从第一个错误状态开始
 
@@ -759,8 +884,7 @@ connectivity。
 负压、NaN 和能量发散往往在最终输出前很多个 kernel 就已经开始。最有效的方法不是在
 输出处修补，而是缩短运行、固定初值和分区，找到第一个从合法状态变成非法状态的位置。
 
-入口中的 `debug_nan=true` 会在关键 kernel 后检查非有限值；`debug_sync=true` 强制等待
-设备完成，便于把错误归因到正确的 kernel；`profiling=true` 只报告性能，不是数值诊断。
+入口中的 `debug_nan=true` 会在关键 kernel 后检查非有限值；`debug_sync=true` 强制等待设备完成，便于把错误归因到正确的 kernel。
 调试时尽量使用 `Float64`、单 rank 和小网格复现，再逐步恢复 GPU、多 rank 和高阶分支。
 
 推荐的观测顺序是：
@@ -801,12 +925,19 @@ e_{int}=E-\frac{\rho}{2}(u^2+v^2+w^2)
 5. CT 更新后异常：检查 edge EMF 的线积分尺度、符号、canonical owner 和 face flux 恢复。
 6. RK 或 source 后异常：检查 `dt`、stage 基态、源项做功以及总能量与更新后 `B` 的耦合。
 
-`strict_ct_positivity` 适合做这条链的 tripwire：它在 raw state 非法时中止并报告，而不是
-修改状态。相比之下，pressure floor、零通量或一阶 Rusanov 回退会把第一次错误改写成
-另一个可运行状态，可能让计算多走几步，却隐藏真正的起点。floor 可作为明确记录次数和
-位置的生产保护，但不应在根因调试阶段默认开启，更不能被当作 bug 已修复的证据。
+`ct_positivity_diagnostics` 适合做这条链的 tripwire：它在 raw state 非法时记录并中止，
+而不是修改状态。求解器全库统一采用无静默修复的 strict 正值检查，并通过 `density_floor` / `pressure_floor` 设置可许阈值；重构空间由 `reconstruction` 控制；Riemann 分支由 `riemann` 及其现有通量混合参数控制。pressure
+floor 夹持、零通量或一阶 Rusanov 回退会把第一次错误改写成另一个可运行状态，可能让计算多走
+几步，却隐藏真正的起点。`density_floor`/`pressure_floor` 可设为非负可许阈值，但在根因调试
+阶段默认保持为 `0.0`，不隐藏任何非物理退化。旧的 `positivity_mode` 与 `strict_ct_positivity` 配置键已移除。
 
 ### 10.3 为什么 CT + HLLD 会出现能量发散
+
+背景场分裂与双内能分支的可选诊断通过 `OPENCFD_CT_LOWBETA_DIAGNOSTICS=on`
+（或入口常量 `ct_lowbeta_diagnostics=true`）开启，默认关闭。开启后，rank 0 在前
+200 步的第三个 RK stage 输出辅助内能、扰动能量和低 beta 区域统计。诊断使用批量
+主机快照，检查采样坐标范围，不需要允许 GPU 标量索引；快照会增加诊断期间的内存和
+传输开销。这些输出仅用于观察，不修改求解状态。
 
 CT 与 HLLD 并非天然不兼容。成熟程序也常用这一组合。问题通常来自两条离散更新链没有
 共享同一几何、同一 stage 或同一状态：
@@ -844,7 +975,7 @@ CT 应优先监测由面磁通直接计算的离散散度，而不是只对格�
 divergence 很小而格心差分散度较大，问题更可能在格心恢复或诊断算子本身。接口还应分别
 观察 face-flux residual 和 line-EMF residual，二者不能互相替代。
 
-棋盘格诊断关注相邻单元一阶差与跨两格差的比例。它能指出高频奇偶模态集中在哪里，
+棋盘格诊断（独立函数 `checkerboard_diagnostic!`）关注相邻单元一阶差与跨两格差的比例（当前不作为算例 TOML 开关暴露）。它能指出高频奇偶模态集中在哪里，
 却不能自动区分网格非光滑、接口同步、低耗散通量或边界 closure。应把棋盘格图与 metric
 变化、block 边界和 owner 图叠加观察，而不是只调大 filter。
 
@@ -952,16 +1083,23 @@ HLLD 能量通量、磁能扣除和 stage 耦合。用这种分层比较，比�
 
 | 想理解的内容 | 建议文件 |
 |---|---|
-| 配置、装载和总时间循环 | `run_pipe.jl`、`physics.jl`、`solver.jl` |
-| 网格 ghost、metric 与 MPI | `ghost_coords.jl`、`mpi.jl`、`auto_partition.jl` |
-| 可压缩重构和通量 | `Reconstruct.jl`、`weno7.jl`、`Riemann_Solver.jl` |
-| 粘性、边界和源项 | `viscous.jl`、`boundary.jl`、`volume_force.jl` |
-| CT 状态和 HLLD | `ct_state.jl`、`ct.jl`、`ct_positivity.jl` |
-| 高阶 edge EMF | `ct_weno7.jl` |
-| 多块 face/edge 同步 | `ct_sync.jl` |
-| 输出、重启和诊断 | `IO.jl`、`post_process.jl` |
+| 配置、装载和总时间循环 | `run/baseline/pipe_baseline.jl`、`src/core/config/equation_config.jl`、`src/solver/lifecycle/structured_solver.jl` |
+| 网格 ghost、metric 与 MPI | `src/mesh/structured/structured_ghost_coordinates.jl`、`src/parallel/halo/structured_mpi.jl`、`src/parallel/partition/auto_partition.jl` |
+| 可压缩重构和通量 | `src/numerics/reconstruction/structured_reconstruction.jl`、`src/numerics/reconstruction/weno7_reconstruction.jl`、`src/numerics/fluxes/riemann_solvers.jl` |
+| 粘性、边界和源项 | `src/numerics/fluxes/viscous_flux.jl`、`src/physics/boundary_conditions/structured_boundary.jl`、`src/physics/sources/volume_sources.jl` |
+| CT 状态和 HLLD | `src/numerics/ct/magnetic/ct_state.jl`、`src/numerics/ct/magnetic/constrained_transport.jl`、`src/numerics/ct/magnetic/ct_positivity.jl` |
+| 高阶 edge EMF | `src/numerics/ct/magnetic/ct_weno7.jl` |
+| 多块 face/edge 同步 | `src/parallel/synchronization/ct_sync.jl` |
+| 输出和重启 | `src/io/structured_io.jl`、`src/io/structured_restart.jl`、`src/io/probes.jl` |
+| 运行时统计和诊断 | `src/diagnostics/flow/flow_statistics.jl`、`src/diagnostics/flow/structured_runtime_diagnostics.jl` |
+| Block 存储和网格初始化 | `src/core/state/structured_block.jl`、`src/mesh/structured/structured_block_loading.jl`、`src/solver/lifecycle/structured_solver_mesh.jl` |
+| CT 运行时诊断与采样 | `src/diagnostics/`、`src/io/ct_lowbeta_diagnostics.jl` |
+| 数学参考与阶段原型 | `tests/reference/`，不属于生产 include 路径 |
 
-不要从某个 kernel 的局部公式直接推断完整调用顺序。先在 `solver.jl` 确认它在哪个 stage、
+实验性 CT 动量校准和候选算法已冻结归档，不再提供执行入口，旧开关会明确报错。
+归档目录中的 CaseD 源码覆盖脚本同样依赖历史快照，不作为当前可运行案例。
+
+不要从某个 kernel 的局部公式直接推断完整调用顺序。先从 `src/solver/lifecycle/structured_solver.jl` 的 `time_step` 定位阶段组件，再在 `src/solver/runtime/structured_rk_callbacks.jl` 或相应的隐式、电阻推进文件确认它在哪个 stage、
 哪个同步点前后运行，再查看输入字段是权威状态还是派生缓存。
 
 ### 12.2 修改一个数值环节时
@@ -975,10 +1113,28 @@ I/O 修改同样不是孤立工作：数组在内存中的 Julia 顺序、HDF5 d
 顺序、block offset 和 verifier 文件名必须一起更新。只修改 writer 而不修改 reader 和
 测试，会制造看似数值失败的格式不兼容。
 
-### 12.3 修改后的基本检查
+### 12.3 推荐测试顺序
 
-修改数值内核后，建议至少运行一个小规模算例，检查守恒量、残差、输出文件和重启动
-数据是否正常；生产规模验证请使用 `Benchmark/` 中保留的基准算例。
+一次局部修改应从最窄的测试开始：
+
+```text
+公式/系数单元测试
+-> 单 kernel 或合成场测试
+-> 单 block CPU 小算例
+-> GPU 同结果检查
+-> 多 rank halo/接口测试
+-> 对应 benchmark
+-> 网格收敛与长时间稳定性
+```
+
+重构和高阶 CT 可从 `tests/test_weno7.jl`、`tests/test_ct_weno7.jl`、
+`tests/test_ct_characteristic_weno7.jl` 开始；同步和 metric 可看
+`tests/test_ct_sync.jl`、`tests/test_metric_ct.jl`、
+`tests/test_metrics_sync_multirank.jl`。positivity 测试应验证 tripwire 找到非法状态，
+不能只验证 floor 后程序没有崩溃。
+
+需要精确数组尺寸、配置联动、文件格式、验证范围或 guard 时，以 `src/` 中的校验函数
+和 `tests/` 中的对应回归为准。
 
 ## 附录 A：常用配置速查
 
@@ -986,18 +1142,19 @@ I/O 修改同样不是孤立工作：数组在内存中的 Julia 顺序、HDF5 d
 
 | 配置 | 含义 | 重要约束 |
 |---|---|---|
-| `FT` | `Float32` 或 `Float64` | 必须在 `physics.jl` 前定义 |
+| `FT` | `Float32` 或 `Float64` | 必须在 `src/core/config/equation_config.jl` 前定义 |
 | `equation_type` | `:compressible` 或 `:MHD` | 决定 `U/Q` 分量布局 |
 | `ct_mode` | MHD 使用 GLM 还是 CT | CT 使用权威面磁通，不推进 GLM `psi` |
-| `eigen_reconstruction` | 实际的特征重构开关 | 历史变量 `character` 不控制生产 dispatch |
+| `reconstruction` | `:conservative`、`:primitive` 或 `:eigen` | `:primitive` 只用于 CT-MHD HLLD；`:eigen` 选择特征重构路径 |
+| `density_floor` / `pressure_floor` | 非负可许阈值 | 默认 `0.0`；仅用于严格正值判据与 FOFC 阈值，不做静默状态修复 |
 | `weno_z` | 可压缩 WENO 权重选择 | 七点 stencil 通常要求 `NG>=4` |
-| `splitMethodID` | Riemann/flux 分支 | CT characteristic 当前要求 HLLD，即 `Int32(4)` |
+| `riemann` / `splitMethodID` | 选择 Rusanov/HLLD/HLLE/KEP 等 Riemann 分支 | CT characteristic 当前要求 HLLD，即 `Int32(4)`；`Linear_ϕ` 和 `hybrid_ϕ1` 控制是否与 KEP 混合 |
 | `ct_emf_scheme` | `2`=SG07，`7`=WENO7 edge | WENO7 edge 严格要求 `NG==4` |
 | `resistive/η_mhd` | 开启 MHD 电阻率 | CT 与 GLM 均支持；`η_mhd` 必须为正 |
-| `ct_resistive_integrator` | `:explicit`、`:sts` 或 `:rkl2_strang` | 分别对应耦合 RK3、一阶 Lie-STS、二阶 RKL2-Strang |
-| `ct_sts_damping/max_stages/safety` | 阻尼 Chebyshev STS 参数 | stage 不足会中止，不会静默截断扩散步长 |
+| `ct_resistive_integrator` | `:explicit` 或 `:rkl2_strang` | 分别对应耦合 RK3、二阶 RKL2-Strang |
 | `ct_rkl2_max_stages/safety` | RKL2 stage 上限和扩散安全系数 | `safety` 必须在 `(0,1]`，stage 上限至少为 2 |
-| `strict_ct_positivity` | 非法 raw state 时报告并中止 | 是 tripwire，不是 floor |
+| `ct_positivity_diagnostics` | CT 正性审计和 tripwire | 只记录/中止，不选择重构或 Riemann 分支 |
+| `ct_first_order_flux_correction` | FOFC 是否启用 | 独立数值保护，默认关闭；需要时显式开启 |
 | `adaptive_dt/CFL` | 全局显式时间步 | CT 不允许 LTS |
 | `viscous_order` | 局部粘性差分 `2/4/6` | 不单独决定全算子阶数 |
 | `filtering` | 在时间循环中修改 `U` | 会改变耗散和守恒历史 |
@@ -1006,6 +1163,16 @@ I/O 修改同样不是孤立工作：数组在内存中的 Julia 顺序、HDF5 d
 完整允许值、默认来源和不兼容组合见参考附件的配置字典。
 
 ## 附录 B：数据与文件速查
+
+### 第二轮修复后的运行约束
+
+- 非 CT 显式 `LTS=true` 每步独立计算局部 CFL 步长，即使 `adaptive_dt=false` 也会填充有效的局部步长；不是给所有单元使用配置中的固定 `dt`。熵诊断使用独立工作数组。CT 仍拒绝 LTS。
+- 普通隐式与 BDF 残差均包含已开启的 GLM 阻尼、出口海绵层和 Fringe 松弛源项，并在预条件对角上计入阻尼。Fringe 不依赖体旋转或 `flow_forcing`；体旋转仍受显式相同的开关和块归属约束。
+- `sponge_anchor_period`、`sponge_target_period` 和 `implicit_res_smooth_passes` 必须为正整数；三维显式残差平滑系数 `implicit_res_smooth_eps` 必须有限且在 `[0,1/6]`，GLM 参数 `cr_glm` 必须为正。
+- 新检查点在 `runtime_controls` 组保存当前 CMF/Deschamps 控制器及动态出口压力锚点，并在恢复边界前读回。旧文件若缺少当前算例所需的演化控制状态，会明确拒绝精确续算；未使用这些状态的旧检查点仍可读取。
+- 并行 HDF5 场、坐标和检查点采用按数据类型约束的 chunk，每个 chunk 默认不超过 4 MiB，避免全局大网格越过 HDF5 单 chunk 大小限制。
+- 局部 CT/阻性审计由目标单元所在 rank 写出；rank 0 保留原文件名，非零 rank 使用 `.rankN` 后缀。汇总分析应收集所有 owner 文件。
+- 非对称周期边界的通信按接收面的实际边界类型配对；局部厚度不足 `NG` 的非空子域通过多轮 halo 转发补齐，不使用旧幽灵值冒充内点。
 
 | 对象 | 数学含义 | 位置 |
 |---|---|---|
@@ -1019,8 +1186,7 @@ I/O 修改同样不是孤立工作：数组在内存中的 Julia 顺序、HDF5 d
 | `CHK` | 重启所需权威状态 | 文件 |
 | `AVG` | 配置时间窗内的平均量 | 文件 |
 
-所有数组的 ghost 尺寸、HDF5 dataset 形状和 checkpoint 兼容条件见
-[开发者参考](reference/implementation_contracts.md)。
+所有数组的 ghost 尺寸、HDF5 dataset 形状和 checkpoint 兼容条件由实现与回归测试约束。
 
 ## 附录 C：当前已知限制
 
@@ -1028,10 +1194,8 @@ I/O 修改同样不是孤立工作：数组在内存中的 Julia 顺序、HDF5 d
 - warped/multiblock 的完整有限终时六阶收敛尚未受控证明。
 - 一般物理边界和非 `C1` 接口没有统一高阶 closure。
 - CT resistive 已支持耦合 SSP-RK3、一阶 Chebyshev STS 和二阶 RKL2-Strang；尚未实现隐式电阻推进或不受扩散限制的三阶方法。
-- CT 不支持 implicit 或 LTS；dual-time 在非隐式组合下也缺少完整的前置验证。
-- metrics cache 没有统一 schema version，`NG` 改变后应主动失效。
-- cross-type ghost 坐标映射仍是多块几何连续性的重点风险。
-- 部分 benchmark verifier 的文件命名与当前 writer 不兼容。
+- CT 不支持 implicit 或 LTS；`dual_time=true, implicit=false` 会在启动时被拒绝。
+- metrics cache key 包含 `FT` 与 `NG`，但尚无独立 schema version。
 - 尚无可推广到所有后端的受控 GPU/MPI 性能与端到端数值结果。
 - floor、零通量和一阶 fallback 仍存在于部分防御分支；它们不是严格的 positivity 方案。
 
@@ -1045,3 +1209,22 @@ Sutherland 粘性、NSCBC/LODI、Brio-Wu、Orszag-Tang、Dedner GLM、Gardiner-S
 `OpenCFD-EC 理论手册`为本手册提供了“从控制体和方程进入离散，再进入数据结构和算例”
 的组织参考；`OpenCFD-SCU instruction manual`提供了“理论正文与参数查阅分离”的组织参考。
 本项目的变量、功能、参数和精度结论仍以当前代码与测试为准，不能直接从旧手册移植。
+
+## 检查点恢复与能力查询
+
+### 结构化与 RMHD 检查点
+
+- **结构化正式检查点（`schema_version = 2`）**：包含 `chk-<step>-manifest.toml` 与带 SHA-256 校验的 `chk-<step>-complete.h5`，支持 `backend.device`、`parallel.gpu_aware` 与 `structured.parameters.gpu_aware_mpi` 的跨设备/跨传输配置恢复。历史 v1 检查点可通过 `scripts/migrate_checkpoint_v1_to_v2.jl` 进行离线迁移。
+- **非结构化与 RMHD `[checkpoint]`**：通过算例 `[checkpoint]` 表配置 `enabled`、`directory`、`interval`、`keep` 与可选 `restart` 标记文件；`max_steps` 与 `final_time` 作为含重启前历史在内的累计总预算解释。
+
+### 只读能力与模块目录查询
+
+可通过统一入口 `bin/run_case.jl` 冷查询支持的算法配置、RMHD 生产范围与按需 `SolverModule` 依赖图：
+
+```bash
+julia --project=. bin/run_case.jl --modules --format markdown
+julia --project=. bin/run_case.jl --capabilities
+julia --project=. bin/run_case.jl --rmhd-capabilities --device cuda --dimension 3 --transport mpi --format toml
+```
+
+各模块的显式启用方式、依赖关系及冲突规则见 [SolverModule 目录](solver_modules.md)。

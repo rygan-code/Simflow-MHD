@@ -87,9 +87,9 @@ function main()
         fur  = FFTW.rfft(view(ur_cyl, ix, :, ir))
         futh = FFTW.rfft(view(uth_cyl,ix, :, ir))
         for m in 1:nmodes
-            u_hat[m, ir, ix]   = fu[m]
-            ur_hat[m, ir, ix]  = fur[m]
-            uth_hat[m, ir, ix] = futh[m]
+            u_hat[m, ir, ix]   = fu[m] / ntheta
+            ur_hat[m, ir, ix]  = fur[m] / ntheta
+            uth_hat[m, ir, ix] = futh[m] / ntheta
         end
     end
     @printf(" done (%.2fs)\n", time()-t0)
@@ -103,6 +103,8 @@ function main()
         attrs(f)["time"] = Float64(t_stamp)
         attrs(f)["step"] = Int(step)
         attrs(f)["dt"]   = 0.0
+        attrs(f)["fourier_normalization"] = "forward"
+        attrs(f)["coefficient_axis_order"] = "x,radius,mode"
         f["r_grid"]     = collect(rmap.r_grid)
         f["theta_grid"] = collect(rmap.theta_grid)
         f["x_grid"]     = collect(rmap.x_grid)

@@ -3,4 +3,5 @@
 # those local buffers. Task-specific i/j/k cache launches live in
 # tests/test_ct_weno7.jl.
 include("run.jl")
+main()
 println("BRIO_WU integration smoke: passed")

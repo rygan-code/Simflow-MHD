@@ -1,0 +1,13 @@
+# Canonical module control template: viscous_turbulence
+# Navier-Stokes viscous stress, thermal conduction, and Sutherland law controls.
+
+[physics]
+viscous = true
+prandtl = 0.72
+
+[structured.parameters]
+viscous_order = 2
+C_s = 0.0
+T_s = 1.0
+wall_perturbation = false
+wall_perturbation_type = 0

@@ -22,8 +22,7 @@ end
 
 function metric_ct_interface_residual(
     local_buffer, peer_buffer, u_len::Integer, v_len::Integer,
-    fid::Integer, nb_fid::Integer, reverse_tan::Bool;
-    transform=nothing,
+    fid::Integer, nb_fid::Integer, transform::StructuredFaceTransform,
 )
     u_len > 0 && v_len > 0 ||
         throw(ArgumentError("interface dimensions must be positive"))
@@ -56,8 +55,7 @@ function metric_ct_interface_residual(
         @view(local_buffer[nface+nuedge+1:nface+nuedge+nvedge]),
         u_len + 1, v_len,
     )
-    source_u_len, source_v_len = if transform !== nothing &&
-        (structured_face_transform_code(transform) & 1) != 0
+    source_u_len, source_v_len = if (structured_face_transform_code(transform) & 1) != 0
         (v_len, u_len)
     else
         (u_len, v_len)
@@ -75,24 +73,15 @@ function metric_ct_interface_residual(
         source_u_len + 1, source_v_len,
     )
 
-    if transform !== nothing
+    begin
         peer_face, peer_u_edge, peer_v_edge = _ct_reorient_interface_sheet(
             peer_face, peer_u_edge, peer_v_edge,
             transform, u_len, v_len,
         )
-    elseif reverse_tan
-        peer_face = peer_face[:, end:-1:1]
-        peer_u_edge = peer_u_edge[:, end:-1:1]
-        peer_v_edge = peer_v_edge[:, end:-1:1]
     end
-    oriented_face = (transform === nothing ?
-        ct_interface_face_flux_sign(fid, nb_fid) :
-        ct_interface_face_flux_sign(fid, nb_fid, transform)) .* peer_face
-    # The canonical u tangent is the global xi direction and is never reversed.
-    # The v tangent follows reverse_tan and uses the solver's synchronization sign.
+    oriented_face = ct_interface_face_flux_sign(fid, nb_fid, transform) .* peer_face
     oriented_u_edge = peer_u_edge
-    oriented_v_edge = transform === nothing ?
-        ct_interface_v_edge_sign(reverse_tan) .* peer_v_edge : peer_v_edge
+    oriented_v_edge = peer_v_edge
 
     face_flux_abs, face_flux_rel = _metric_ct_scaled_residual(
         local_face, oriented_face,
@@ -176,9 +165,8 @@ function metric_ct_interface_diagnostics(blocks, Block_Nprocs)
         v_len = exchange.v_e - exchange.v_s + 1
         residual = metric_ct_interface_residual(
             send_buffer, recv_buffer, u_len, v_len,
-            exchange.fid, exchange.nb_fid, exchange.reverse_tan;
-            transform=(exchange.transform === nothing ? nothing :
-                       structured_inverse_face_transform(exchange.transform)),
+            exchange.fid, exchange.nb_fid,
+            structured_inverse_face_transform(exchange.transform),
         )
         local_face_abs = max(local_face_abs, residual.face_flux_abs)
         local_face_rel = max(local_face_rel, residual.face_flux_rel)
@@ -218,16 +206,14 @@ end
 function metric_ct_interface_post_process(
     tt, active_time, current_dt, blocks, world_rank, Block_Nprocs,
 )
-    if tt % _stats_interval != 0 && tt != 1
+    if tt % diagnostic_interval != 0 && tt != 1
         return nothing
     end
     residual = metric_ct_interface_diagnostics(blocks, Block_Nprocs)
     state_time = active_time + current_dt
     if world_rank == 0
-        path = get(
-            ENV, "METRIC_CT_INTERFACE_STATS_FILE",
-            joinpath(@__DIR__, "interface_stats.dat"),
-        )
+        path = metric_ct_interface_stats_file
+        mkpath(dirname(path))
         mode = _metric_ct_interface_stats_initialized[] ? "a" : "w"
         open(path, mode) do io
             if !_metric_ct_interface_stats_initialized[]

@@ -1,0 +1,18 @@
+[physics]
+ct = true
+equations = "MHD"
+
+[structured.parameters]
+ct_emf_scheme = 2
+external_magnetic_background_splitting = false
+external_magnetic_field = true
+isothermal_mhd = false
+isothermal_temperature = 1.1604518120000002e6
+magnetic_nozzle_B0 = 0.944
+magnetic_nozzle_T0 = 1.1604518120000002e6
+magnetic_nozzle_coil_center = 0.5
+magnetic_nozzle_coil_length = 0.32
+magnetic_nozzle_coil_radius = 0.2
+magnetic_nozzle_coil_turns = 32
+magnetic_nozzle_initial_density = 5.0e-5
+magnetic_nozzle_rho0 = 5.0e-5

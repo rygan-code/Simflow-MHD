@@ -1,0 +1,11 @@
+[numerics]
+cfl = 0.3
+density_floor = 1.0e-8
+order = 2
+pressure_floor = 1.0e-8
+riemann = "rusanov"
+
+[physics]
+equations = "compressible"
+gamma = 1.4
+gas_constant = 1.0

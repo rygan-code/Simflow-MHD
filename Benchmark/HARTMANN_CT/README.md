@@ -3,7 +3,8 @@
 This benchmark exercises the full explicit resistive-MHD CT path on CUDA.
 The channel is periodic in x and z and has no-slip, electrically insulating
 walls at y = +/-H. The default parameters are H = 1, mu = eta = 0.1, and
-B0 = 0.3, giving Ha = B0 H / sqrt(mu eta) = 3.
+B0 = 0.3*sqrt(mu0) T = 3.364e-4 T, giving
+Ha = B0 H / sqrt(mu0*mu*eta) = 3.
 
 Generate the compact 4 x 64 x 4 mesh and run 5000 RK3 steps from the project
 root:

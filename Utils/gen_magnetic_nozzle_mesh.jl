@@ -9,10 +9,13 @@ using HDF5
 using Printf
 
 if !isdefined(@__MODULE__, :StructuredFaceFrame)
-    include(joinpath(@__DIR__, "..", "src", "core", "structured_interface_transform.jl"))
+    include(joinpath(@__DIR__, "..", "src", "mesh", "topology", "structured_interface_transform.jl"))
+end
+if !isdefined(@__MODULE__, :structured_connectivity_axis_map)
+    include(joinpath(@__DIR__, "structured_connectivity_metadata.jl"))
 end
 if !isdefined(@__MODULE__, :BC_MHD_PROFILED_INFLOW)
-    include(joinpath(@__DIR__, "..", "src", "core", "boundary_types.jl"))
+    include(joinpath(@__DIR__, "..", "src", "physics", "boundary_conditions", "boundary_types.jl"))
 end
 
 const NG = 4

@@ -8,12 +8,16 @@
 using HDF5
 using LinearAlgebra
 
-include(joinpath(@__DIR__, "..", "src", "core", "structured_interface_transform.jl"))
-include(joinpath(@__DIR__, "..", "src", "core", "boundary_types.jl"))
+include(joinpath(@__DIR__, "..", "src", "mesh", "topology", "structured_interface_transform.jl"))
+if !isdefined(@__MODULE__, :structured_connectivity_axis_map)
+    include(joinpath(@__DIR__, "structured_connectivity_metadata.jl"))
+end
+include(joinpath(@__DIR__, "..", "src", "physics", "boundary_conditions", "boundary_types.jl"))
 
 const NG = 4
 const paper = "--paper" in ARGS
 const sheth_case = "--sheth" in ARGS
+const sheth_figure_initial_density = "--sheth-figure-initial-density" in ARGS
 const out_dir = get(
     ENV, "MN_MESH_DIR",
     sheth_case ?
@@ -36,6 +40,8 @@ const Nrad = paper ? 16 : parse(Int, get(ENV, "MN_NRAD", "12"))
 const nblocks = 5
 
 const rho0 = sheth_case ? 0.2 * 1.6735575e-27 * 1.0e18 : 5.0e-5
+const rhom = sheth_case ? 21.0 * rho0 : rho0
+const initial_density = sheth_case && sheth_figure_initial_density ? rhom : rho0
 const T0 = sheth_case ? 300.0 * 11604.51812 : 100.0 * 11604.51812
 const Bstar = sheth_case ? 0.50 : 0.944
 const alpha = 0.50
@@ -191,6 +197,11 @@ for bid in 1:nblocks, face in (1, 2, 3, 4, 5, 6)
     bcp[BCP_MN_KAPPA] = kappa
     bcp[BCP_MN_V0] = v0
 end
+for bid in 1:nblocks, face in 1:6
+    if face_bc[bid, face] == BC_MHD_FIXED_EXTERNAL_FIELD
+        bc_params[bid, face, BCP_MN_RHO0] = initial_density
+    end
+end
 
 h5open(joinpath(out_dir, "block_connectivity.h5"), "w") do file
     file["Nblocks"] = Int32(nblocks)
@@ -206,4 +217,5 @@ h5open(joinpath(out_dir, "block_connectivity.h5"), "w") do file
 end
 
 println("MAGNETIC_NOZZLE_BUTTERFLY dir=$(out_dir) blocks=$(nblocks) " *
-        "grid=$(Nx)x$(Ncore)x$(Ncore) core=$(core_radius) radius=$(radius)")
+        "grid=$(Nx)x$(Ncore)x$(Ncore) core=$(core_radius) radius=$(radius) " *
+        "initial_density=$(initial_density)")

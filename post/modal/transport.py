@@ -13,6 +13,7 @@ transport.py - 轴向非局部输运预算
 """
 
 import numpy as np
+from fourier import modal_weights
 
 
 def axial_energy_profile(u_hat, r_grid, x_grid, theta_grid):
@@ -32,11 +33,8 @@ def axial_energy_profile(u_hat, r_grid, x_grid, theta_grid):
     """
     Nt, nmodes, nrad, nx, ncomp = u_hat.shape
     dr = np.gradient(r_grid)
-    dtheta = theta_grid[1] - theta_grid[0]
-    r_safe = np.where(r_grid > 1e-10, r_grid, 1e-10)
-
-    # 截面积分权重: r·dr·dθ (周向积分对实场 m=0 给 2π, m>0 给 π·2=2π... 统一 2π)
-    area_weight = r_safe * dr * dtheta  # [nrad]
+    angular_weight = modal_weights(nmodes, theta_grid)
+    area_weight = np.asarray(r_grid) * dr
 
     E_profile = np.zeros((Nt, nmodes, nx))
     F_profile = np.zeros((Nt, nmodes, nx))
@@ -49,17 +47,17 @@ def axial_energy_profile(u_hat, r_grid, x_grid, theta_grid):
             # 动能密度 ½|û_m|² = ½ Σ_c |û_m,c|²
             ke = 0.5 * np.sum(np.abs(u_hat[t, m, :, :, :])**2, axis=-1)  # [nrad, nx]
             # 截面积分 E_m(x) = ∫ ke · r dr dθ
-            E_profile[t, m, :] = np.sum(ke * area_weight[:, np.newaxis], axis=0)
+            E_profile[t, m, :] = angular_weight[m] * np.sum(ke * area_weight[:, np.newaxis], axis=0)
 
             # 轴向通量 F_adv,m(x) = ∫ ke · u_x,mean dA
-            F_profile[t, m, :] = np.sum(
+            F_profile[t, m, :] = angular_weight[m] * np.sum(
                 ke * u_x_mean * area_weight[:, np.newaxis], axis=0
             )
 
     return E_profile, F_profile
 
 
-def energy_budget_x(E_profile, F_profile, dt):
+def energy_budget_x(E_profile, F_profile, dt, x_grid):
     """
     从 E_m(x,t) 和 F_m(x,t) 估计局部能量预算:
         ∂_t E_m ≈ -∂_x F_adv,m + residual
@@ -70,17 +68,18 @@ def energy_budget_x(E_profile, F_profile, dt):
         residual: 耗散-生产+非线性传递 (dE_dt - dF_dx)
     """
     Nt, nmodes, nx = E_profile.shape
-    dx = np.gradient  # 用 np.gradient
+    x_grid = np.asarray(x_grid)
+    if x_grid.shape != (nx,) or np.any(np.diff(x_grid) <= 0):
+        raise ValueError("x_grid must match the axial dimension and increase strictly")
 
     # ∂_t E (中心差分)
-    dE_dt = np.zeros_like(E_profile)
-    dE_dt[1:-1, :, :] = (E_profile[2:, :, :] - E_profile[:-2, :, :]) / (2 * dt)
+    dE_dt = np.gradient(E_profile, dt, axis=0)
 
     # ∂_x F (沿 x 中心差分)
     dF_dx = np.zeros_like(F_profile)
     for t in range(Nt):
         for m in range(nmodes):
-            dF_dx[t, m, :] = np.gradient(F_profile[t, m, :])
+            dF_dx[t, m, :] = np.gradient(F_profile[t, m, :], x_grid)
 
     # 时间平均
     dE_dt_mean = np.mean(dE_dt, axis=0)  # [nmodes, nx]
@@ -90,21 +89,32 @@ def energy_budget_x(E_profile, F_profile, dt):
     return dE_dt_mean, -dF_dx_mean, residual
 
 
-def compare_axial_transport(cases, r_grid, x_grid, theta_grid):
+def compare_axial_transport(cases, r_grid=None, x_grid=None, theta_grid=None):
     """
     对比多算例的轴向输运 F_adv,m(x)。
 
     参数:
-        cases: dict {name: u_hat} 各算例的速度系数
+        cases: dict {name: {u_hat, grid}}，各算例保留自己的坐标。
+               兼容 {name: u_hat} 加显式共同 r_grid/x_grid/theta_grid。
     返回:
         results: dict {name: {E_profile, F_profile}} (时间平均)
     """
     results = {}
-    for name, u_hat in cases.items():
-        E_prof, F_prof = axial_energy_profile(u_hat, r_grid, x_grid, theta_grid)
+    for name, case in cases.items():
+        if isinstance(case, dict):
+            grid = case["grid"]
+            velocity = case["u_hat"]
+            radial, axial, theta = grid["r_grid"], grid["x_grid"], grid["theta_grid"]
+        else:
+            velocity = case
+            radial, axial, theta = r_grid, x_grid, theta_grid
+            if any(grid is None for grid in (radial, axial, theta)):
+                raise ValueError("each case needs its own grid or an explicit common grid")
+        E_prof, F_prof = axial_energy_profile(velocity, radial, axial, theta)
         results[name] = {
             "E_profile": np.mean(E_prof, axis=0),  # 时间平均 [nmodes, nx]
             "F_profile": np.mean(F_prof, axis=0),
+            "x_grid": np.asarray(axial),
         }
         print(f"[transport] {name}: E shape={results[name]['E_profile'].shape}")
     return results

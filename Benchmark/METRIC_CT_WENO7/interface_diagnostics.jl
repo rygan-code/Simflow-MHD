@@ -7,11 +7,21 @@ end
 
 const CT_WENO7_INTERFACE_DIAGNOSTIC_TAG_BASE = 31000
 
+function _ct_weno7_diag_interface_fields(interface)
+    interface isa Pair || error("CT interfaces must be canonical connectivity pairs")
+    block, local_face = first(interface)
+    conn = last(interface)
+    return (Int(block), Int(local_face), Int(conn.src_b), Int(conn.src_f))
+end
+
 function ct_weno7_validate_multiblock_topology(interfaces)
     length(interfaces) == 2 || error(
         "WENO7 multiblock acceptance requires exactly two reciprocal interfaces",
     )
-    fields = map(_ct_weno7_interface_fields, interfaces)
+    for interface in interfaces
+        _ct_weno7_validate_interface(interface)
+    end
+    fields = map(_ct_weno7_diag_interface_fields, interfaces)
     blocks = sort!(unique!([entry[1] for entry in fields]))
     blocks == [0, 1] || error(
         "WENO7 multiblock acceptance requires contiguous block IDs 0 and 1",
@@ -22,22 +32,17 @@ function ct_weno7_validate_multiblock_topology(interfaces)
     )
     transforms = Dict{Tuple{Int,Int},Any}()
     for interface in interfaces
-        transform = _ct_weno7_interface_transform(interface)
+        block, local_face = first(interface)
+        transform = last(interface).transform
         transform === nothing && continue
-        fields_entry = _ct_weno7_interface_fields(interface)
-        transforms[(fields_entry[1], fields_entry[2])] = transform
-    end
-    for interface in interfaces
-        _ct_weno7_validate_interface(interface)
+        transforms[(Int(block), Int(local_face))] = transform
     end
     for entry in fields
-        block, local_face, neighbor_block, neighbor_face, reverse_tan = entry
+        block, local_face, neighbor_block, neighbor_face = entry
         block != neighbor_block || error(
             "WENO7 multiblock interface cannot connect a block to itself",
         )
-        reciprocal = (
-            neighbor_block, neighbor_face, block, local_face, reverse_tan,
-        )
+        reciprocal = (neighbor_block, neighbor_face, block, local_face)
         reciprocal in fields || error(
             "WENO7 multiblock interface is not reciprocal: $entry",
         )
@@ -120,9 +125,8 @@ function ct_weno7_observe_interface_lines(blocks, plan, diagnostic_tag_base)
         )
         residual = ct_interface_line_residual(
             send_buffer, recv_buffer, u_len, v_len,
-            exchange.fid, exchange.nb_fid, exchange.reverse_tan;
-            transform=exchange.transform === nothing ? nothing :
-                structured_inverse_face_transform(exchange.transform),
+            exchange.fid, exchange.nb_fid,
+            structured_inverse_face_transform(exchange.transform),
         )
         local_abs = max(local_abs, residual.absolute)
         local_rel = max(local_rel, residual.relative)

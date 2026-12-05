@@ -1,0 +1,12 @@
+{
+  "step": 0.0,
+  "time_code": 0.0,
+  "time_paper": 0.0,
+  "rho_min": 0.0,
+  "p_min": 0.0,
+  "max_speed": 0.0,
+  "max_T_over_T0": 0.0,
+  "Ephi": 0.0,
+  "relative_divb": 0.0,
+  "min_cell_volume": 0.0
+}

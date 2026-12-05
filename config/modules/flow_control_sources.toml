@@ -1,0 +1,12 @@
+# Canonical module control template: flow_control_sources
+# Body-force controllers, inlet fringe layers, outlet sponge zones, differential rotation, and CEBL forcing.
+
+[structured.parameters]
+flow_forcing = false
+forcing_mode = 0
+trip_forcing = false
+fringe_enabled = false
+diffrot_enabled = false
+rotating_frame_enabled = false
+outlet_sponge = false
+cebl_forcing = false

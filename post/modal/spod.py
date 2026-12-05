@@ -27,9 +27,11 @@ def _welch_segments(Nt, n_fft, overlap=0.5):
 
     返回: list of (start, end) 索引对
     """
+    if Nt < 1 or n_fft < 1 or not 0 <= overlap < 1:
+        raise ValueError("Welch requires samples, a positive FFT length and 0 <= overlap < 1")
     if n_fft > Nt:
         n_fft = Nt
-    hop = int(n_fft * (1 - overlap))
+    hop = max(1, int(n_fft * (1 - overlap)))
     n_blk = 1 + (Nt - n_fft) // hop
     segments = []
     for i in range(n_blk):
@@ -55,12 +57,14 @@ def spod_single_mode(q, dt, n_fft=None, overlap=0.5, window="hamming",
     返回:
         result: dict
             "freqs": [Nf] 频率轴
-            "modes": [Nf, Nsr, n_blk] SPOD 模态 φ(f, j)，按能量降序
+            "modes": [Nf, Nsr, min(Nsr,n_blk)] SPOD 模态 φ(f, j)，按能量降序
                      （j=0 最优）
-            "energy": [Nf, n_blk] 能量 λ(f, j)
+            "energy": [Nf, min(Nsr,n_blk)] 能量 λ(f, j)
             "n_fft", "n_blk": 分段参数
     """
     Nsr, Nt = q.shape
+    if Nsr < 1 or Nt < 1 or not np.isfinite(dt) or dt <= 0:
+        raise ValueError("SPOD requires nonempty snapshots and a positive finite dt")
 
     # 减时间平均
     q_mean = np.mean(q, axis=1, keepdims=True)
@@ -112,8 +116,9 @@ def spod_single_mode(q, dt, n_fft=None, overlap=0.5, window="hamming",
     # 特征分解 C(f) φ = λ φ 等价于 Q_hat Q_hat^H 的左奇异向量
     # 用 SVD: Q_hat(f) = U Σ V^H, 则 U 是 SPOD 模态, Σ²/N_blk 是能量
 
-    modes = np.zeros((Nf, Nsr, n_blk), dtype=np.complex128)
-    energy = np.zeros((Nf, n_blk))
+    rank = min(Nsr, n_blk)
+    modes = np.zeros((Nf, Nsr, rank), dtype=np.complex128)
+    energy = np.zeros((Nf, rank))
 
     for fi in range(Nf):
         Qf = q_hat_blk[fi, :, :]  # [Nsr, n_blk]
@@ -158,11 +163,6 @@ def spod_all_modes(u_hat, t_stamps, dt, overlap=0.5, n_fft=None,
         # 构造快照矩阵 [Nsr, Nt]
         q = u_hat[:, m, :, :, :].reshape(Nt, Nsr).T  # [Nsr, Nt]
 
-        # 跳过全零模态（如 r<axis_cut 的 m>=1）
-        if np.allclose(q, 0):
-            results[m] = None
-            continue
-
         results[m] = spod_single_mode(q, dt, n_fft=n_fft, overlap=overlap,
                                       verbose=(verbose and m == 0))
     return results
@@ -178,6 +178,8 @@ def spod_spectrum(results):
         spectrum: [M, Nf] 第一模态（j=0）能量
     """
     valid = {m: r for m, r in results.items() if r is not None}
+    if not valid:
+        raise ValueError("SPOD spectrum requires at least one modal result")
     m_arr = np.array(sorted(valid.keys()))
     f_arr = valid[m_arr[0]]["freqs"]
     Nf = len(f_arr)

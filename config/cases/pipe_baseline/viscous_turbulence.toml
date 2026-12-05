@@ -1,0 +1,15 @@
+[physics]
+prandtl = 0.71
+viscous = true
+
+[structured.parameters]
+C_s = 1.458e-6
+T_s = 110.4
+dsrfg_C_sra = 0.7
+dsrfg_Lt = 0.1
+dsrfg_N_modes = 200
+dsrfg_TI = 0.05
+dsrfg_seed = 42
+viscous_order = 6
+wall_perturbation = false
+wall_perturbation_type = 0

@@ -1,0 +1,1088 @@
+# Static capability freeze. Data only: not imported by runtime or used to loosen guards.
+schema_version = 1
+project_id = "SIMFLOW-MOD-2026"
+frozen_at = "2026-10-10"
+source_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+runtime_consumed = false
+selection_policy = "explicit_qualified_recipes_only"
+required_axes = ["equations", "eos", "units", "mesh", "dimensions", "boundary", "order", "quadrature", "flux", "magnetic", "time", "source", "precision", "device", "mpi", "field_io", "checkpoint", "restore", "extensions", "positivity"]
+canonical_statuses = ["V", "I", "P", "N"]
+
+[status_definitions]
+V = "Only matching executed evidence for this exact scope/version/environment; E0 local helpers only at this freeze."
+I = "Implementation exists; matching current verification of the declared scope is incomplete."
+P = "Planned within SIMFLOW-MOD-2026; no current support or verification claim."
+N = "Not currently supported or outside this batch; target_status distinguishes planned/deferred/excluded."
+
+[references]
+reader_matrix = "docs/development/solver_modernization/capabilities.md"
+contracts = "docs/development/solver_modernization/baseline_contracts.md"
+spec = "docs/development/solver_modernization/spec.md"
+audit = "docs/development/solver_modernization/audit_findings.md"
+verification = "docs/development/solver_modernization/verification.md"
+
+[rules]
+axis_sets_are_ranges_not_products = true
+recipes_are_static_qualifications_not_execution_passes = true
+historical_evidence_promotes_current = false
+skip_means_unverified = true
+target_recipes_do_not_change_runtime_guards = true
+unlisted_combinations_require_separate_qualification = true
+
+[[sources]]
+id = "CASE"
+path = "src/core/config/case_config.jl"
+sha256 = "fafa5c011cb2f9c720e4ffbf60ef48ba868ff71c1a3853201ab6c69e3e8cb65f"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "RUN-GUARDS"
+path = "src/core/config/structured_run_validation.jl"
+sha256 = "2fed4737a8139cc260a1c05ef54995c3ac589a879d787f6388e36635cfb69b76"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "EQUATION"
+path = "src/core/config/equation_config.jl"
+sha256 = "e428b456b03d0bd21482b4e9477c45ae754d2de7f9e487ebca86045fc53ad92e"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "SI"
+path = "src/core/state/mhd_units.jl"
+sha256 = "4c2b078ec6ae02af80ffd2d01213dd476112682508c392fa6a3f104114a7ba34"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "BLOCK"
+path = "src/core/state/structured_block.jl"
+sha256 = "dcb6a1559422ec6c78dd60627442344660d1b0d6a6eca44e9777b4f528f4ac2f"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "RMHD-GUARDS"
+path = "src/core/config/rmhd_case_options.jl"
+sha256 = "fe9382b4a57045c0eba6420f1ef094533e220d6ed10a860478e8cab0d566b37b"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "EXECUTION"
+path = "src/solver/lifecycle/configured_execution.jl"
+sha256 = "5c2dd3dda8844bb1e86787e76be8312c24bf9ac6002b63932d532369edb7d206"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "STRUCTURED"
+path = "src/solver/lifecycle/structured_backend_lifecycle.jl"
+sha256 = "322163a8f6e7328555c0c57af73455f9d5ffa585a2e0edbc2fea797825dd1d93"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "UNSTRUCT-RK"
+path = "src/solver/lifecycle/unstructured_rk3_solver.jl"
+sha256 = "05a01fd24e5815888574ae44df8f075e873af5ff6446323634016c3b1e3a1eb3"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "UNSTRUCT-LIFE"
+path = "src/solver/lifecycle/unstructured_backend_lifecycle.jl"
+sha256 = "73fb852bb68425375b2e6b778d90a54c8a27bf31a18751562a13971f87ec6556"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "SOURCE-PUBLISH"
+path = "src/time/explicit/rk_source_candidate.jl"
+sha256 = "74f7d4840d634cebb9fa2397eee9d8b7b0589f89c2b8d43d8e240fbab580f2a6"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "STRUCT-MPI"
+path = "src/parallel/halo/structured_mpi.jl"
+sha256 = "7e8c8b7c98e4bcff864e7260af048a46536e003e16a477cfb2b0bfc7f4449dfe"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "UNSTRUCT-MPI"
+path = "src/parallel/halo/unstructured_mpi.jl"
+sha256 = "a7a4eab1b7c93a03e15e2b8a216d957b93259f1fdbb73c007aaf8ba5bf48ced1"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "CT-SYNC"
+path = "src/parallel/synchronization/ct_interface_sync.jl"
+sha256 = "900d63cc55e181e114db5a8abbd91eb8d7af55f0ddf07055c2237a89cee06130"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "CHECKPOINT"
+path = "src/io/structured_io.jl"
+sha256 = "7ce08fafda07ef2047521e07a9c0184d9512415a1b214ff73edab4b2f0928519"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "RESTORE"
+path = "src/io/structured_restart.jl"
+sha256 = "6f891b826d90f0fa9b11764c8915e74c68aff0524dbd20c30ec3a1552dcdbbdf"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "RMHD-STAGE"
+path = "src/core/relativistic/structured_stage_state.jl"
+sha256 = "91070bd051fdcf68e507f2bfca641720aff6bb5afe8bb385b019d9d3ffe52989"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "RMHD-REF1"
+path = "src/solver/relativistic/rmhd_reference_1d.jl"
+sha256 = "b3749efc1e254485f9034c145881c9a6fe7dc4594416410475589fef48060388"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "RMHD-REF2"
+path = "src/solver/relativistic/rmhd_reference_2d.jl"
+sha256 = "fa06c60573fdb94ba9ad6739c6803cf481ac6415ef6b50db830c9938ea5a20f8"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "RMHD-RECOVERY"
+path = "src/numerics/relativistic/rmhd_primitive_recovery.jl"
+sha256 = "071f3009b2b236b2831b2bf1882a0b9097738079f3f859f60448f14664c07f4d"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "RMHD-UNITS"
+path = "src/core/relativistic/units.jl"
+sha256 = "bb2afca0fc3ee5415a70d3bccf887a1d227b1979272ecf69860835cd9738cde5"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "RMHD-FACE"
+path = "src/numerics/fluxes/relativistic_flux_adapter.jl"
+sha256 = "1ffc775449b515d4f891795df0fe41172f47890dc9546a42c154a77fe21bec71"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "STRUCT-GUARDS"
+path = "src/solver/lifecycle/structured_solver_validation.jl"
+sha256 = "32dd15f6e61bc316f8ca9b891bb5dad11e5fc425b3e850a182119a296a8832dd"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "CAPTURE"
+path = "src/core/config/ct_flux_capture_config.jl"
+sha256 = "e70efd234a7379cbaa53ccc61bdc323d72271b6fd78e925679d0f4fc2ed4e954"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "RK-CALLBACKS"
+path = "src/solver/runtime/structured_rk_callbacks.jl"
+sha256 = "056532edc9ad0dbf3fc23b2463d9b54c0c83b92f0277aa22b6154f2768997a2d"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "E0-BOUNDARY"
+path = "tests/test_ct_boundary_energy_budget.jl"
+sha256 = "cd2febf10dba738802235da700e4c51e08d4ca282c41118f44a15f3734c9ef01"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "E0-SOURCE"
+path = "tests/test_ct_carrier_entropy_source.jl"
+sha256 = "8a39bff7f1401cec936c70e164445aa9be5ba627b8d491a9c35a98594b18d997"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[sources]]
+id = "E0-PROBE"
+path = "tests/test_ct_carrier_min_probe.jl"
+sha256 = "8c40b2db8bfd300cf9a9d2a646a2d4548e113136af0d838d22c765dc07839897"
+snapshot_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+hash_role = "read_only_freeze_input_not_execution_evidence"
+
+[[evidence]]
+id = "E0"
+kind = "current_execution"
+source_base = "885f25a14d7c1591b345185683dafb1c6091d68f"
+scope = "local_helper"
+profile_ids = ["LOCAL-CPU-BOUNDARY-BUDGET", "LOCAL-CPU-CARRIER-SOURCE-TRUST", "LOCAL-CPU-CARRIER-MIN-PROBE"]
+verification_levels = ["V1"]
+source_refs = ["tests/test_ct_boundary_energy_budget.jl", "tests/test_ct_carrier_entropy_source.jl", "tests/test_ct_carrier_min_probe.jl"]
+actual_environment = "Julia 1.12.1; CPU 1 thread; Float64 fixtures; --compiled-modules=no"
+result = "147012 assertions; exit 0"
+record_location = "conversation tool session 87097; commit body summary"
+archival_status = "full_log_not_archived"
+limits = ["No full solver/case/GPU/MPI/restart/convergence/performance coverage.", "Input hashes below were obtained by read-only freeze on 2026-10-10; not an E0 historical dependency manifest."]
+
+[[evidence]]
+id = "H1"
+kind = "historical_execution"
+source_base = "historical_scratch_patch_not_current_dependency_closure"
+scope = "historical_classic_profiles"
+profile_ids = ["CFD-S", "MHD-S-CT-IDEAL", "MHD-S-CT-ETA"]
+verification_levels = ["historical_only"]
+source_refs = ["docs/reports/2026-09-07-ct-compressible-fixes-and-performance.md"]
+actual_environment = "Only report-listed CPU/CUDA/MPI/configurations; RTX2060 SUPER timing profile"
+result = "See historical report; no current promotion"
+record_location = "historical report and its scratch references"
+archival_status = "historical_partial_source_identity"
+limits = ["No ROCm/GPU-aware MPI/cross-node/full-suite claim."]
+
+[[evidence]]
+id = "H2"
+kind = "historical_execution"
+source_base = "67be279fa8c7c885458c63c865bb40ea2a09bf00 + uncommitted extension; integrated record 5cbd2ec"
+scope = "historical_rmhd_native_stage_reference_component"
+profile_ids = ["R-NATIVE-1D-CPU", "R-STAGE-CPU", "R-REFERENCE-1D-CPU", "R-REFERENCE-2D-CPU", "R-FACE-CUDA-COMPONENT"]
+verification_levels = ["historical_only"]
+source_refs = ["docs/development/rmhd_configured_case.md", "docs/development/rmhd_structured_stage.md", "Benchmark/RELATIVISTIC_RMHD/README.md", "Benchmark/RELATIVISTIC_RECOVERY/README.md"]
+actual_environment = "Report-specific CPU/Float64 reference, restricted CPU native, and CUDA face components separately"
+result = "See historical records; no current complete dependency rerun"
+record_location = "historical reports and identified scratch records"
+archival_status = "historical_partial_source_identity"
+limits = ["Native first order != reference second order; no production 3D/GPU/MPI/CHK acceptance."]
+
+[[axis_sets]]
+id = "AX-CFD-S"
+values = { "equations" = ["Euler", "NavierStokes"], "eos" = ["gamma_law"], "units" = ["case_explicit_classic"], "mesh" = ["cartesian_structured", "mapped_hdf5_structured"], "dimensions" = [1, 2, 3], "boundary" = ["periodic_all", "declared_structured_faces"], "order" = ["config7_not_global_accuracy"], "quadrature" = ["midpoint", "point6"], "flux" = ["hllc", "sw", "vl", "roe", "kep"], "magnetic" = ["none"], "time" = ["ssprk3", "implicit_lusgs", "implicit_gmres", "dual_time_bdf2"], "source" = ["none", "declared_classic_provider"], "precision" = ["float32", "float64"], "device" = ["cpu", "cuda", "rocm"], "mpi" = ["serial", "host_staged", "device_aware_qualified"], "field_io" = ["hdf5_xdmf"], "checkpoint" = ["q_or_history_conditional"], "restore" = ["declared_rebuild", "history_continuation_conditional"], "extensions" = ["declared_structured"], "positivity" = ["strict", "repair"] }
+
+[[axis_sets]]
+id = "AX-CFD-U"
+values = { "equations" = ["Euler", "NavierStokes"], "eos" = ["gamma_law"], "units" = ["case_explicit_classic"], "mesh" = ["cartesian_unstructured", "openfoam_unstructured"], "dimensions" = [1, 2, 3], "boundary" = ["periodic_paired", "supported_unstructured_faces"], "order" = ["first", "muscl2_lsq_venkat"], "quadrature" = ["unstructured_face"], "flux" = ["rusanov", "hllc"], "magnetic" = ["none"], "time" = ["ssprk3"], "source" = ["none"], "precision" = ["float64"], "device" = ["cpu", "cuda", "rocm"], "mpi" = ["serial", "host_staged", "device_aware_qualified"], "field_io" = ["vtu_rank_local"], "checkpoint" = ["none"], "restore" = ["none"], "extensions" = ["builtin_initializer_only"], "positivity" = ["strict", "repair"] }
+
+[[axis_sets]]
+id = "AX-MHD-S-GLM"
+values = { "equations" = ["MHD_ideal", "MHD_constant_eta"], "eos" = ["gamma_law"], "units" = ["classical_si"], "mesh" = ["cartesian_structured", "mapped_hdf5_structured"], "dimensions" = [1, 2, 3], "boundary" = ["periodic_all", "declared_structured_faces"], "order" = ["config7_not_global_accuracy"], "quadrature" = ["midpoint", "point6"], "flux" = ["rusanov", "hlld", "hlle", "kep"], "magnetic" = ["glm_cell"], "time" = ["ssprk3", "implicit_lusgs", "implicit_gmres", "dual_time_bdf2"], "source" = ["glm_symmetric_damping", "constant_eta_and_glm", "declared_classic_provider"], "precision" = ["float32", "float64"], "device" = ["cpu", "cuda", "rocm"], "mpi" = ["serial", "host_staged", "device_aware_qualified"], "field_io" = ["hdf5_xdmf"], "checkpoint" = ["q_or_history_conditional"], "restore" = ["declared_rebuild", "history_continuation_conditional"], "extensions" = ["declared_structured"], "positivity" = ["strict", "repair"] }
+
+[[axis_sets]]
+id = "AX-MHD-S-CT"
+values = { "equations" = ["MHD_ideal", "MHD_constant_eta"], "eos" = ["gamma_law", "isothermal"], "units" = ["classical_si"], "mesh" = ["cartesian_structured", "mapped_hdf5_structured"], "dimensions" = [1, 2, 3], "boundary" = ["periodic_all", "declared_structured_faces"], "order" = ["ct_plm2_sg07", "ct_weno7_point6"], "quadrature" = ["midpoint", "point6"], "flux" = ["rusanov", "hlld", "hlle", "kep"], "magnetic" = ["ct_oriented_face"], "time" = ["ssprk3", "resistive_explicit", "rkl2_strang"], "source" = ["none", "constant_eta", "declared_classic_provider"], "precision" = ["float32", "float64"], "device" = ["cpu", "cuda", "rocm"], "mpi" = ["serial", "host_staged", "device_aware_qualified"], "field_io" = ["hdf5_xdmf"], "checkpoint" = ["u_phi_aux_controls", "point6_rank_sidecars"], "restore" = ["state_continuation_conditional", "point6_same_decomposition", "bootstrap_explicit"], "extensions" = ["declared_structured"], "positivity" = ["strict", "repair"] }
+
+[[axis_sets]]
+id = "AX-MHD-U-GLM"
+values = { "equations" = ["MHD_ideal", "MHD_constant_eta"], "eos" = ["gamma_law"], "units" = ["classical_si"], "mesh" = ["cartesian_unstructured", "openfoam_unstructured"], "dimensions" = [1, 2, 3], "boundary" = ["periodic_paired", "supported_unstructured_faces"], "order" = ["first", "muscl2_lsq_venkat"], "quadrature" = ["unstructured_face"], "flux" = ["rusanov"], "magnetic" = ["glm_cell"], "time" = ["ssprk3"], "source" = ["none", "glm_symmetric_damping", "constant_eta", "constant_eta_and_glm"], "precision" = ["float64"], "device" = ["cpu", "cuda", "rocm"], "mpi" = ["serial", "host_staged", "device_aware_qualified"], "field_io" = ["vtu_rank_local"], "checkpoint" = ["none"], "restore" = ["none"], "extensions" = ["builtin_initializer_only"], "positivity" = ["strict", "repair"] }
+
+[[axis_sets]]
+id = "AX-MHD-U-CT"
+values = { "equations" = ["MHD_ideal", "MHD_constant_eta"], "eos" = ["gamma_law"], "units" = ["classical_si"], "mesh" = ["cartesian_unstructured", "openfoam_unstructured"], "dimensions" = [1, 2, 3], "boundary" = ["periodic_paired", "supported_unstructured_faces"], "order" = ["first", "muscl2_lsq_venkat"], "quadrature" = ["unstructured_face"], "flux" = ["rusanov"], "magnetic" = ["ct_oriented_face"], "time" = ["ssprk3"], "source" = ["none", "glm_symmetric_damping", "constant_eta", "constant_eta_and_glm"], "precision" = ["float64"], "device" = ["cpu", "cuda", "rocm"], "mpi" = ["serial", "host_staged", "device_aware_qualified"], "field_io" = ["vtu_rank_local"], "checkpoint" = ["none"], "restore" = ["none"], "extensions" = ["builtin_initializer_only"], "positivity" = ["strict", "repair"] }
+
+[[axis_sets]]
+id = "AX-R-NATIVE"
+values = { "equations" = ["RMHD_ideal_flat"], "eos" = ["gamma_law_1_lt_gamma_le_2"], "units" = ["rmhd_c1_explicit_scales"], "mesh" = ["cartesian_structured"], "dimensions" = [1], "boundary" = ["periodic_all"], "order" = ["first"], "quadrature" = ["native_1d_face_projection"], "flux" = ["hll"], "magnetic" = ["ct_oriented_face"], "time" = ["ssprk3"], "source" = ["none"], "precision" = ["float32", "float64"], "device" = ["cpu"], "mpi" = ["serial"], "field_io" = ["none"], "checkpoint" = ["none"], "restore" = ["none"], "extensions" = ["none"], "positivity" = ["strict_zero_floor"] }
+
+[[axis_sets]]
+id = "AX-R-STAGE"
+values = { "equations" = ["RMHD_ideal_flat"], "eos" = ["gamma_law_1_lt_gamma_le_2"], "units" = ["rmhd_c1_explicit_scales"], "mesh" = ["cartesian_structured"], "dimensions" = [1, 2, 3], "boundary" = ["caller_supplied_contract"], "order" = ["caller_supplied_transport"], "quadrature" = ["caller_supplied_integrals"], "flux" = ["hll"], "magnetic" = ["ct_oriented_face"], "time" = ["ssprk3_stage_adapter"], "source" = ["caller_supplied_contract"], "precision" = ["float32", "float64"], "device" = ["cpu"], "mpi" = ["serial"], "field_io" = ["none"], "checkpoint" = ["none"], "restore" = ["array_rollback_not_file_restart"], "extensions" = ["caller_callbacks"], "positivity" = ["strict_zero_floor"] }
+
+[[axis_sets]]
+id = "AX-R-REFERENCE"
+values = { "equations" = ["RMHD_ideal_flat"], "eos" = ["gamma_law_1_lt_gamma_le_2"], "units" = ["rmhd_c1_explicit_scales"], "mesh" = ["cartesian_structured"], "dimensions" = [1, 2], "boundary" = ["periodic_all", "outflow_1d"], "order" = ["first", "muscl_mc2"], "quadrature" = ["reference_fv"], "flux" = ["hll"], "magnetic" = ["ct_oriented_face"], "time" = ["ssprk3_with_retry"], "source" = ["none"], "precision" = ["float32", "float64"], "device" = ["cpu"], "mpi" = ["serial"], "field_io" = ["stdout_only"], "checkpoint" = ["none"], "restore" = ["array_rollback_not_file_restart"], "extensions" = ["none"], "positivity" = ["strict_zero_floor"] }
+
+[[axis_sets]]
+id = "AX-R-FACE"
+values = { "equations" = ["RMHD_ideal_flat"], "eos" = ["gamma_law_1_lt_gamma_le_2"], "units" = ["rmhd_c1_explicit_scales"], "mesh" = ["local_face_adapter"], "dimensions" = [0], "boundary" = ["not_applicable"], "order" = ["caller_supplied_transport"], "quadrature" = ["area_and_edge_scaling"], "flux" = ["hll"], "magnetic" = ["ct_flux_projection_component"], "time" = ["not_applicable"], "source" = ["none"], "precision" = ["float32", "float64"], "device" = ["cpu", "cuda"], "mpi" = ["serial"], "field_io" = ["not_applicable"], "checkpoint" = ["not_applicable"], "restore" = ["not_applicable"], "extensions" = ["not_applicable"], "positivity" = ["strict_zero_floor"] }
+
+[[axis_sets]]
+id = "AX-R1"
+values = { "equations" = ["RMHD_ideal_flat"], "eos" = ["gamma_law_1_lt_gamma_le_2"], "units" = ["rmhd_c1_explicit_scales"], "mesh" = ["cartesian_structured"], "dimensions" = [1, 2, 3], "boundary" = ["periodic_all", "open_zero_gradient", "prescribed_primitive_inflow"], "order" = ["muscl_mc2"], "quadrature" = ["dimension_matched_fv"], "flux" = ["hll"], "magnetic" = ["ct_oriented_face"], "time" = ["ssprk3_with_global_retry"], "source" = ["none"], "precision" = ["float64", "float32_qualified"], "device" = ["cpu", "cuda", "rocm"], "mpi" = ["serial", "cartesian_host_staged", "cartesian_device_aware_qualified"], "field_io" = ["model_adapter"], "checkpoint" = ["accepted_state_manifest"], "restore" = ["state_continuation_qualified", "declared_rebuild", "bootstrap_explicit"], "extensions" = ["checked_provider"], "positivity" = ["strict_recovery_with_retry"] }
+
+[[axis_sets]]
+id = "AX-LOCAL"
+values = { "equations" = ["classic_mhd_helper_contract"], "eos" = ["fixture_gamma_law"], "units" = ["fixture_explicit"], "mesh" = ["local_fixture"], "dimensions" = [0], "boundary" = ["not_applicable"], "order" = ["not_applicable"], "quadrature" = ["not_applicable"], "flux" = ["not_applicable"], "magnetic" = ["not_applicable"], "time" = ["not_applicable"], "source" = ["local_helper_only"], "precision" = ["float64"], "device" = ["cpu"], "mpi" = ["serial"], "field_io" = ["not_applicable"], "checkpoint" = ["not_applicable"], "restore" = ["not_applicable"], "extensions" = ["not_applicable"], "positivity" = ["fixture_contract_only"] }
+
+[[axis_sets]]
+id = "AX-EXCLUDED"
+values = { "equations" = ["RMHD_mapped", "RMHD_unstructured", "GRMHD", "GRHD", "relativistic_resistive", "complex_eos", "amr", "radiation_self_gravity"], "eos" = ["not_registered"], "units" = ["not_registered"], "mesh" = ["not_registered"], "dimensions" = [0], "boundary" = ["not_registered"], "order" = ["not_registered"], "quadrature" = ["not_registered"], "flux" = ["not_registered"], "magnetic" = ["not_registered"], "time" = ["not_registered"], "source" = ["not_registered"], "precision" = ["not_registered"], "device" = ["not_registered"], "mpi" = ["not_registered"], "field_io" = ["not_registered"], "checkpoint" = ["not_registered"], "restore" = ["not_registered"], "extensions" = ["not_registered"], "positivity" = ["not_registered"] }
+
+[[profiles]]
+id = "CFD-S"
+family = "CFD"
+scope = "native_solver"
+axis_set = "AX-CFD-S"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["CASE", "EQUATION", "RUN-GUARDS", "STRUCT-GUARDS", "STRUCTURED", "BLOCK", "STRUCT-MPI", "CHECKPOINT", "RESTORE"]
+evidence_ids = ["H1"]
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-12"]
+qualified_recipe_ids = ["CFD-S-CURRENT-1", "CFD-S-CURRENT-2"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["配置order=7仅表示UP7/CD6基础选择，不声明端到端七阶；implicit/BDF2/source/BC不是任意组合。", "本批只登记现有CPU代表recipe；CUDA/ROCm/多rank须按实际入口另外资格化，axis可选值不授予整条路径通过。"]
+
+[[profiles]]
+id = "CFD-U"
+family = "CFD"
+scope = "native_solver"
+axis_set = "AX-CFD-U"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["CASE", "EXECUTION", "UNSTRUCT-RK", "UNSTRUCT-LIFE", "UNSTRUCT-MPI"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-12"]
+qualified_recipe_ids = ["CFD-U-CURRENT-1", "CFD-U-CURRENT-2"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["configured入口固定Float64；structure precision等占位字段尚有AUD-04，不表示已支持Float32。", "native VTU与rank目录不等于CHK/restart；仅支持校验内的mesh/BC/initializer。"]
+
+[[profiles]]
+id = "MHD-S-GLM-IDEAL"
+family = "MHD"
+scope = "native_solver"
+axis_set = "AX-MHD-S-GLM"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["CASE", "EQUATION", "RUN-GUARDS", "STRUCT-GUARDS", "STRUCTURED", "BLOCK", "STRUCT-MPI", "CHECKPOINT", "RESTORE", "SI"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-12"]
+qualified_recipe_ids = ["MHD-S-GLM-IDEAL-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["GLM与CT为不同权威状态；constant eta为已有电阻路径，不登记任意空间变η模型。", "implicit、boundary、source及磁场模式需其runtime guard，不由axis做笛卡尔乘。"]
+
+[[profiles]]
+id = "MHD-S-GLM-ETA"
+family = "MHD"
+scope = "native_solver"
+axis_set = "AX-MHD-S-GLM"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["CASE", "EQUATION", "RUN-GUARDS", "STRUCT-GUARDS", "STRUCTURED", "BLOCK", "STRUCT-MPI", "CHECKPOINT", "RESTORE", "SI"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-12"]
+qualified_recipe_ids = ["MHD-S-GLM-ETA-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["GLM与CT为不同权威状态；constant eta为已有电阻路径，不登记任意空间变η模型。", "implicit、boundary、source及磁场模式需其runtime guard，不由axis做笛卡尔乘。"]
+
+[[profiles]]
+id = "MHD-S-CT-IDEAL"
+family = "MHD"
+scope = "native_solver"
+axis_set = "AX-MHD-S-CT"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["CASE", "EQUATION", "RUN-GUARDS", "STRUCT-GUARDS", "STRUCTURED", "BLOCK", "STRUCT-MPI", "CHECKPOINT", "RESTORE", "SI", "CAPTURE", "CT-SYNC", "RK-CALLBACKS"]
+evidence_ids = ["H1"]
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-12"]
+qualified_recipe_ids = ["MHD-S-CT-IDEAL-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["CT拒绝implicit/LTS；isothermal/background/carrier及高阶POINT6组合服从现有guard，不修改默认。", "PLM2/SG07和WENO7/POINT6分开；POINT6恢复限制同offset/dims/NG/temporal anchor；STS/RKL2也需独立完整recipe。"]
+
+[[profiles]]
+id = "MHD-S-CT-ETA"
+family = "MHD"
+scope = "native_solver"
+axis_set = "AX-MHD-S-CT"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["CASE", "EQUATION", "RUN-GUARDS", "STRUCT-GUARDS", "STRUCTURED", "BLOCK", "STRUCT-MPI", "CHECKPOINT", "RESTORE", "SI", "CAPTURE", "CT-SYNC", "RK-CALLBACKS"]
+evidence_ids = ["H1"]
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-12"]
+qualified_recipe_ids = ["MHD-S-CT-ETA-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["CT拒绝implicit/LTS；isothermal/background/carrier及高阶POINT6组合服从现有guard，不修改默认。", "PLM2/SG07和WENO7/POINT6分开；POINT6恢复限制同offset/dims/NG/temporal anchor；STS/RKL2也需独立完整recipe。"]
+
+[[profiles]]
+id = "MHD-U-GLM-IDEAL"
+family = "MHD"
+scope = "native_solver"
+axis_set = "AX-MHD-U-GLM"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["CASE", "EXECUTION", "UNSTRUCT-RK", "UNSTRUCT-LIFE", "UNSTRUCT-MPI", "SI"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-12"]
+qualified_recipe_ids = ["MHD-U-GLM-IDEAL-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["configured Float64、一/二阶、MHD Rusanov；GPU/MPI/CT路由各有路径，不据结构MHD晋级。", "无通用native CHK/restart或structured extensions；constant eta仅现有显式路径。"]
+
+[[profiles]]
+id = "MHD-U-GLM-ETA"
+family = "MHD"
+scope = "native_solver"
+axis_set = "AX-MHD-U-GLM"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["CASE", "EXECUTION", "UNSTRUCT-RK", "UNSTRUCT-LIFE", "UNSTRUCT-MPI", "SI"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-12"]
+qualified_recipe_ids = ["MHD-U-GLM-ETA-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["configured Float64、一/二阶、MHD Rusanov；GPU/MPI/CT路由各有路径，不据结构MHD晋级。", "无通用native CHK/restart或structured extensions；constant eta仅现有显式路径。"]
+
+[[profiles]]
+id = "MHD-U-CT-IDEAL"
+family = "MHD"
+scope = "native_solver"
+axis_set = "AX-MHD-U-CT"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["CASE", "EXECUTION", "UNSTRUCT-RK", "UNSTRUCT-LIFE", "UNSTRUCT-MPI", "SI"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-12"]
+qualified_recipe_ids = ["MHD-U-CT-IDEAL-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["configured Float64、一/二阶、MHD Rusanov；GPU/MPI/CT路由各有路径，不据结构MHD晋级。", "无通用native CHK/restart或structured extensions；constant eta仅现有显式路径。"]
+
+[[profiles]]
+id = "MHD-U-CT-ETA"
+family = "MHD"
+scope = "native_solver"
+axis_set = "AX-MHD-U-CT"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["CASE", "EXECUTION", "UNSTRUCT-RK", "UNSTRUCT-LIFE", "UNSTRUCT-MPI", "SI"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-12"]
+qualified_recipe_ids = ["MHD-U-CT-ETA-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["configured Float64、一/二阶、MHD Rusanov；GPU/MPI/CT路由各有路径，不据结构MHD晋级。", "无通用native CHK/restart或structured extensions；constant eta仅现有显式路径。"]
+
+[[profiles]]
+id = "R-NATIVE-1D-CPU"
+family = "RMHD"
+scope = "native_solver"
+axis_set = "AX-R-NATIVE"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["CASE", "RMHD-GUARDS", "RMHD-UNITS", "RMHD-RECOVERY", "EXECUTION"]
+evidence_ids = ["H2"]
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R-NATIVE-1D-CPU-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["当前仅Cartesian(Nx,1,1)、periodic、CPU单rank、first-order HLL、ideal inviscid、strict zero-floor、CFL<=0.5。", "无field output/CHK/restart/environment/extensions；Float32接口不等于全热度/磁化域qualification。"]
+
+[[profiles]]
+id = "R-STAGE-CPU"
+family = "RMHD"
+scope = "stage_adapter"
+axis_set = "AX-R-STAGE"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["RMHD-STAGE", "RMHD-RECOVERY"]
+evidence_ids = ["H2"]
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R-STAGE-CPU-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["CPU Array布局；接收调用者transport/EMF/sync，不自带native多维producer或MPI生命周期。", "三维尺寸/制造EMF仅stage合同，不证明真正三维UCT；数组回滚不包含外部observer副作用或file restart。"]
+
+[[profiles]]
+id = "R-REFERENCE-1D-CPU"
+family = "RMHD"
+scope = "reference_solver"
+axis_set = "AX-R-REFERENCE"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["RMHD-REF1", "RMHD-RECOVERY", "RMHD-UNITS"]
+evidence_ids = ["H2"]
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R-REFERENCE-1D-CPU-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["独立CPU reference，不是native configured lifecycle；历史二阶仅对应旧source/config。", "参考case多重retry和恢复precision拒绝必须统计；无生产GPU/MPI/CHK/扩展。"]
+
+[[profiles]]
+id = "R-REFERENCE-2D-CPU"
+family = "RMHD"
+scope = "reference_solver"
+axis_set = "AX-R-REFERENCE"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["RMHD-REF2", "RMHD-RECOVERY", "RMHD-UNITS"]
+evidence_ids = ["H2"]
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R-REFERENCE-2D-CPU-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["独立CPU reference，不是native configured lifecycle；历史二阶仅对应旧source/config。", "参考case多重retry和恢复precision拒绝必须统计；无生产GPU/MPI/CHK/扩展。"]
+
+[[profiles]]
+id = "R-FACE-CUDA-COMPONENT"
+family = "RMHD"
+scope = "kernel_component"
+axis_set = "AX-R-FACE"
+current_status = "I"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["RMHD-FACE", "RMHD-UNITS"]
+evidence_ids = ["H2"]
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R-FACE-CUDA-COMPONENT-CURRENT-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["局部面通量/缩放/CT投影；面核可运行不代表GPU nonlinear recovery或完整case。"]
+
+[[profiles]]
+id = "R1-CPU-1D"
+family = "RMHD"
+scope = "native_solver"
+axis_set = "AX-R1"
+current_status = "N"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["RMHD-GUARDS", "RMHD-STAGE", "RMHD-RECOVERY"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R1-CPU-1D-TARGET-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["future Cartesian native MUSCL-MC/HLL/真正UCT/SSP-RK3；实现前不放开当前guard。", "Float64 primary；BC、source/extension、output/CHK完整路径及whole-step retry需P7/P8实际验收。"]
+
+[[profiles]]
+id = "R1-CPU-2D"
+family = "RMHD"
+scope = "native_solver"
+axis_set = "AX-R1"
+current_status = "N"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["RMHD-GUARDS", "RMHD-STAGE", "RMHD-RECOVERY"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R1-CPU-2D-TARGET-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["future Cartesian native MUSCL-MC/HLL/真正UCT/SSP-RK3；实现前不放开当前guard。", "Float64 primary；BC、source/extension、output/CHK完整路径及whole-step retry需P7/P8实际验收。"]
+
+[[profiles]]
+id = "R1-CPU-3D"
+family = "RMHD"
+scope = "native_solver"
+axis_set = "AX-R1"
+current_status = "N"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["RMHD-GUARDS", "RMHD-STAGE", "RMHD-RECOVERY"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R1-CPU-3D-TARGET-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["future Cartesian native MUSCL-MC/HLL/真正UCT/SSP-RK3；实现前不放开当前guard。", "Float64 primary；BC、source/extension、output/CHK完整路径及whole-step retry需P7/P8实际验收。"]
+
+[[profiles]]
+id = "R1-CARTESIAN-MPI"
+family = "RMHD"
+scope = "native_solver"
+axis_set = "AX-R1"
+current_status = "N"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["RMHD-GUARDS", "RMHD-STAGE", "RMHD-RECOVERY"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R1-CARTESIAN-MPI-TARGET-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["future完整native路径，不以CPU替身或面组件升级；先CPU→MPI→CUDA→ROCm。", "本批代表recipe为3D Float64；其他维度/device-aware/overlap需新增明确recipe和硬件证据。"]
+
+[[profiles]]
+id = "R1-CUDA"
+family = "RMHD"
+scope = "native_solver"
+axis_set = "AX-R1"
+current_status = "N"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["RMHD-GUARDS", "RMHD-STAGE", "RMHD-RECOVERY"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R1-CUDA-TARGET-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["future完整native路径，不以CPU替身或面组件升级；先CPU→MPI→CUDA→ROCm。", "本批代表recipe为3D Float64；其他维度/device-aware/overlap需新增明确recipe和硬件证据。"]
+
+[[profiles]]
+id = "R1-ROCM"
+family = "RMHD"
+scope = "native_solver"
+axis_set = "AX-R1"
+current_status = "N"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["RMHD-GUARDS", "RMHD-STAGE", "RMHD-RECOVERY"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R1-ROCM-TARGET-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["future完整native路径，不以CPU替身或面组件升级；先CPU→MPI→CUDA→ROCm。", "本批代表recipe为3D Float64；其他维度/device-aware/overlap需新增明确recipe和硬件证据。"]
+
+[[profiles]]
+id = "R1-FLOAT32-QUALIFIED"
+family = "RMHD"
+scope = "native_solver"
+axis_set = "AX-R1"
+current_status = "N"
+target_status = "P"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["RMHD-RECOVERY", "RMHD-UNITS"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = ["R1-FLOAT32-QUALIFIED-TARGET-1"]
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["future qualified Float32域须由P7/P8固定热度/磁化/Lorentz因子/压力误差门；不是任意极端域支持。", "先Float64 actual baseline，所有拒绝样本计入分母；本recipe仅CPU1D目标。"]
+
+[[profiles]]
+id = "LOCAL-CPU-BOUNDARY-BUDGET"
+family = "MHD"
+scope = "local_helper"
+axis_set = "AX-LOCAL"
+current_status = "V"
+target_status = "V"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["E0-BOUNDARY"]
+evidence_ids = ["E0"]
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-13"]
+qualified_recipe_ids = ["LOCAL-CPU-BOUNDARY-BUDGET-CURRENT-1"]
+unverified_levels = ["V2", "V3", "V4", "V5", "V6"]
+limitations = ["受测CPU边界预算helper/索引/归约与caller workspace；非GPU生产stage。", "当前V只限E0这三个局部范围，不生成新的执行证据。"]
+
+[[profiles]]
+id = "LOCAL-CPU-CARRIER-SOURCE-TRUST"
+family = "MHD"
+scope = "local_helper"
+axis_set = "AX-LOCAL"
+current_status = "V"
+target_status = "V"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["E0-SOURCE"]
+evidence_ids = ["E0"]
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-13"]
+qualified_recipe_ids = ["LOCAL-CPU-CARRIER-SOURCE-TRUST-CURRENT-1"]
+unverified_levels = ["V2", "V3", "V4", "V5", "V6"]
+limitations = ["受测标量source/trust helper；非完整CT/source/恢复耦合。", "当前V只限E0这三个局部范围，不生成新的执行证据。"]
+
+[[profiles]]
+id = "LOCAL-CPU-CARRIER-MIN-PROBE"
+family = "MHD"
+scope = "local_helper"
+axis_set = "AX-LOCAL"
+current_status = "V"
+target_status = "V"
+range_policy = "explicit_qualified_recipes_only"
+source_role = "implementation_input"
+source_ids = ["E0-PROBE"]
+evidence_ids = ["E0"]
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-13"]
+qualified_recipe_ids = ["LOCAL-CPU-CARRIER-MIN-PROBE-CURRENT-1"]
+unverified_levels = ["V2", "V3", "V4", "V5", "V6"]
+limitations = ["受测diagnostic/replica plumbing；非生产全kernel或完整case。", "当前V只限E0这三个局部范围，不生成新的执行证据。"]
+
+[[profiles]]
+id = "R-DEFERRED-MAPPED"
+family = "RMHD"
+scope = "excluded"
+axis_set = "AX-EXCLUDED"
+current_status = "N"
+target_status = "N"
+range_policy = "excluded_no_recipe"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["CASE", "RMHD-GUARDS"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = []
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["mapped RMHD默认延期，首版是否必须由M-01改变范围后另冻结。"]
+disposition = "deferred"
+excluded_equation = "RMHD_mapped"
+
+[[profiles]]
+id = "R-DEFERRED-UNSTRUCTURED"
+family = "RMHD"
+scope = "excluded"
+axis_set = "AX-EXCLUDED"
+current_status = "N"
+target_status = "N"
+range_policy = "excluded_no_recipe"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["CASE", "RMHD-GUARDS"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = []
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["非结构RMHD不属首版Cartesian R1；不继承classic unstructured实现。"]
+disposition = "deferred"
+excluded_equation = "RMHD_unstructured"
+
+[[profiles]]
+id = "X-GRMHD"
+family = "RMHD"
+scope = "excluded"
+axis_set = "AX-EXCLUDED"
+current_status = "N"
+target_status = "N"
+range_policy = "excluded_no_recipe"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["CASE", "RMHD-GUARDS"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = []
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["GRMHD/一般时空度规源不属本轮。"]
+disposition = "excluded"
+excluded_equation = "GRMHD"
+
+[[profiles]]
+id = "X-GRHD"
+family = "RMHD"
+scope = "excluded"
+axis_set = "AX-EXCLUDED"
+current_status = "N"
+target_status = "N"
+range_policy = "excluded_no_recipe"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["CASE", "RMHD-GUARDS"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = []
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["GRHD不属本轮。"]
+disposition = "excluded"
+excluded_equation = "GRHD"
+
+[[profiles]]
+id = "X-RELATIVISTIC-RESISTIVE"
+family = "RMHD"
+scope = "excluded"
+axis_set = "AX-EXCLUDED"
+current_status = "N"
+target_status = "N"
+range_policy = "excluded_no_recipe"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["CASE", "RMHD-GUARDS"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = []
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["相对论电阻模型不属本轮。"]
+disposition = "excluded"
+excluded_equation = "relativistic_resistive"
+
+[[profiles]]
+id = "X-COMPLEX-EOS"
+family = "RMHD"
+scope = "excluded"
+axis_set = "AX-EXCLUDED"
+current_status = "N"
+target_status = "N"
+range_policy = "excluded_no_recipe"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["CASE", "RMHD-GUARDS"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = []
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["复杂EOS不属本轮。"]
+disposition = "excluded"
+excluded_equation = "complex_eos"
+
+[[profiles]]
+id = "X-AMR"
+family = "RMHD"
+scope = "excluded"
+axis_set = "AX-EXCLUDED"
+current_status = "N"
+target_status = "N"
+range_policy = "excluded_no_recipe"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["CASE", "RMHD-GUARDS"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = []
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["AMR不属本轮。"]
+disposition = "excluded"
+excluded_equation = "amr"
+
+[[profiles]]
+id = "X-RADIATION-GRAVITY"
+family = "RMHD"
+scope = "excluded"
+axis_set = "AX-EXCLUDED"
+current_status = "N"
+target_status = "N"
+range_policy = "excluded_no_recipe"
+source_role = "current_guard_boundary_not_target_implementation"
+source_ids = ["CASE", "RMHD-GUARDS"]
+evidence_ids = []
+requirement_ids = ["REQ-01", "REQ-02", "REQ-05", "REQ-14", "REQ-15", "REQ-20"]
+audit_ids = ["AUD-08", "AUD-15"]
+qualified_recipe_ids = []
+unverified_levels = ["V1", "V2", "V3", "V4", "V5", "V6"]
+limitations = ["辐射耦合/自洽引力不属本轮。"]
+disposition = "excluded"
+excluded_equation = "radiation_self_gravity"
+
+[[recipes]]
+id = "CFD-S-CURRENT-1"
+profile_id = "CFD-S"
+stage = "current"
+status = "I"
+selection = { "equations" = "Euler", "eos" = "gamma_law", "units" = "case_explicit_classic", "mesh" = "cartesian_structured", "dimensions" = 1, "boundary" = "periodic_all", "order" = "config7_not_global_accuracy", "quadrature" = "point6", "flux" = "hllc", "magnetic" = "none", "time" = "ssprk3", "source" = "none", "precision" = "float32", "device" = "cpu", "mpi" = "serial", "field_io" = "hdf5_xdmf", "checkpoint" = "q_or_history_conditional", "restore" = "declared_rebuild", "extensions" = "declared_structured", "positivity" = "strict" }
+
+[[recipes]]
+id = "CFD-S-CURRENT-2"
+profile_id = "CFD-S"
+stage = "current"
+status = "I"
+selection = { "equations" = "NavierStokes", "eos" = "gamma_law", "units" = "case_explicit_classic", "mesh" = "cartesian_structured", "dimensions" = 1, "boundary" = "periodic_all", "order" = "config7_not_global_accuracy", "quadrature" = "point6", "flux" = "hllc", "magnetic" = "none", "time" = "dual_time_bdf2", "source" = "none", "precision" = "float32", "device" = "cpu", "mpi" = "serial", "field_io" = "hdf5_xdmf", "checkpoint" = "q_or_history_conditional", "restore" = "history_continuation_conditional", "extensions" = "declared_structured", "positivity" = "strict" }
+
+[[recipes]]
+id = "CFD-U-CURRENT-1"
+profile_id = "CFD-U"
+stage = "current"
+status = "I"
+selection = { "equations" = "Euler", "eos" = "gamma_law", "units" = "case_explicit_classic", "mesh" = "cartesian_unstructured", "dimensions" = 1, "boundary" = "periodic_paired", "order" = "muscl2_lsq_venkat", "quadrature" = "unstructured_face", "flux" = "hllc", "magnetic" = "none", "time" = "ssprk3", "source" = "none", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "vtu_rank_local", "checkpoint" = "none", "restore" = "none", "extensions" = "builtin_initializer_only", "positivity" = "strict" }
+
+[[recipes]]
+id = "CFD-U-CURRENT-2"
+profile_id = "CFD-U"
+stage = "current"
+status = "I"
+selection = { "equations" = "NavierStokes", "eos" = "gamma_law", "units" = "case_explicit_classic", "mesh" = "cartesian_unstructured", "dimensions" = 1, "boundary" = "periodic_paired", "order" = "muscl2_lsq_venkat", "quadrature" = "unstructured_face", "flux" = "rusanov", "magnetic" = "none", "time" = "ssprk3", "source" = "none", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "vtu_rank_local", "checkpoint" = "none", "restore" = "none", "extensions" = "builtin_initializer_only", "positivity" = "strict" }
+
+[[recipes]]
+id = "MHD-S-GLM-IDEAL-CURRENT-1"
+profile_id = "MHD-S-GLM-IDEAL"
+stage = "current"
+status = "I"
+selection = { "equations" = "MHD_ideal", "eos" = "gamma_law", "units" = "classical_si", "mesh" = "cartesian_structured", "dimensions" = 1, "boundary" = "periodic_all", "order" = "config7_not_global_accuracy", "quadrature" = "point6", "flux" = "rusanov", "magnetic" = "glm_cell", "time" = "ssprk3", "source" = "glm_symmetric_damping", "precision" = "float32", "device" = "cpu", "mpi" = "serial", "field_io" = "hdf5_xdmf", "checkpoint" = "q_or_history_conditional", "restore" = "declared_rebuild", "extensions" = "declared_structured", "positivity" = "strict" }
+
+[[recipes]]
+id = "MHD-S-GLM-ETA-CURRENT-1"
+profile_id = "MHD-S-GLM-ETA"
+stage = "current"
+status = "I"
+selection = { "equations" = "MHD_constant_eta", "eos" = "gamma_law", "units" = "classical_si", "mesh" = "cartesian_structured", "dimensions" = 1, "boundary" = "periodic_all", "order" = "config7_not_global_accuracy", "quadrature" = "point6", "flux" = "rusanov", "magnetic" = "glm_cell", "time" = "ssprk3", "source" = "constant_eta_and_glm", "precision" = "float32", "device" = "cpu", "mpi" = "serial", "field_io" = "hdf5_xdmf", "checkpoint" = "q_or_history_conditional", "restore" = "declared_rebuild", "extensions" = "declared_structured", "positivity" = "strict" }
+
+[[recipes]]
+id = "MHD-S-CT-IDEAL-CURRENT-1"
+profile_id = "MHD-S-CT-IDEAL"
+stage = "current"
+status = "I"
+selection = { "equations" = "MHD_ideal", "eos" = "gamma_law", "units" = "classical_si", "mesh" = "cartesian_structured", "dimensions" = 1, "boundary" = "periodic_all", "order" = "ct_plm2_sg07", "quadrature" = "midpoint", "flux" = "rusanov", "magnetic" = "ct_oriented_face", "time" = "ssprk3", "source" = "none", "precision" = "float32", "device" = "cpu", "mpi" = "serial", "field_io" = "hdf5_xdmf", "checkpoint" = "u_phi_aux_controls", "restore" = "state_continuation_conditional", "extensions" = "declared_structured", "positivity" = "strict" }
+
+[[recipes]]
+id = "MHD-S-CT-ETA-CURRENT-1"
+profile_id = "MHD-S-CT-ETA"
+stage = "current"
+status = "I"
+selection = { "equations" = "MHD_constant_eta", "eos" = "gamma_law", "units" = "classical_si", "mesh" = "cartesian_structured", "dimensions" = 1, "boundary" = "periodic_all", "order" = "ct_plm2_sg07", "quadrature" = "midpoint", "flux" = "rusanov", "magnetic" = "ct_oriented_face", "time" = "resistive_explicit", "source" = "constant_eta", "precision" = "float32", "device" = "cpu", "mpi" = "serial", "field_io" = "hdf5_xdmf", "checkpoint" = "u_phi_aux_controls", "restore" = "state_continuation_conditional", "extensions" = "declared_structured", "positivity" = "strict" }
+
+[[recipes]]
+id = "MHD-U-GLM-IDEAL-CURRENT-1"
+profile_id = "MHD-U-GLM-IDEAL"
+stage = "current"
+status = "I"
+selection = { "equations" = "MHD_ideal", "eos" = "gamma_law", "units" = "classical_si", "mesh" = "cartesian_unstructured", "dimensions" = 1, "boundary" = "periodic_paired", "order" = "muscl2_lsq_venkat", "quadrature" = "unstructured_face", "flux" = "rusanov", "magnetic" = "glm_cell", "time" = "ssprk3", "source" = "glm_symmetric_damping", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "vtu_rank_local", "checkpoint" = "none", "restore" = "none", "extensions" = "builtin_initializer_only", "positivity" = "strict" }
+
+[[recipes]]
+id = "MHD-U-GLM-ETA-CURRENT-1"
+profile_id = "MHD-U-GLM-ETA"
+stage = "current"
+status = "I"
+selection = { "equations" = "MHD_constant_eta", "eos" = "gamma_law", "units" = "classical_si", "mesh" = "cartesian_unstructured", "dimensions" = 1, "boundary" = "periodic_paired", "order" = "muscl2_lsq_venkat", "quadrature" = "unstructured_face", "flux" = "rusanov", "magnetic" = "glm_cell", "time" = "ssprk3", "source" = "constant_eta_and_glm", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "vtu_rank_local", "checkpoint" = "none", "restore" = "none", "extensions" = "builtin_initializer_only", "positivity" = "strict" }
+
+[[recipes]]
+id = "MHD-U-CT-IDEAL-CURRENT-1"
+profile_id = "MHD-U-CT-IDEAL"
+stage = "current"
+status = "I"
+selection = { "equations" = "MHD_ideal", "eos" = "gamma_law", "units" = "classical_si", "mesh" = "cartesian_unstructured", "dimensions" = 1, "boundary" = "periodic_paired", "order" = "muscl2_lsq_venkat", "quadrature" = "unstructured_face", "flux" = "rusanov", "magnetic" = "ct_oriented_face", "time" = "ssprk3", "source" = "none", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "vtu_rank_local", "checkpoint" = "none", "restore" = "none", "extensions" = "builtin_initializer_only", "positivity" = "strict" }
+
+[[recipes]]
+id = "MHD-U-CT-ETA-CURRENT-1"
+profile_id = "MHD-U-CT-ETA"
+stage = "current"
+status = "I"
+selection = { "equations" = "MHD_constant_eta", "eos" = "gamma_law", "units" = "classical_si", "mesh" = "cartesian_unstructured", "dimensions" = 1, "boundary" = "periodic_paired", "order" = "muscl2_lsq_venkat", "quadrature" = "unstructured_face", "flux" = "rusanov", "magnetic" = "ct_oriented_face", "time" = "ssprk3", "source" = "constant_eta", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "vtu_rank_local", "checkpoint" = "none", "restore" = "none", "extensions" = "builtin_initializer_only", "positivity" = "strict" }
+
+[[recipes]]
+id = "R-NATIVE-1D-CPU-CURRENT-1"
+profile_id = "R-NATIVE-1D-CPU"
+stage = "current"
+status = "I"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "cartesian_structured", "dimensions" = 1, "boundary" = "periodic_all", "order" = "first", "quadrature" = "native_1d_face_projection", "flux" = "hll", "magnetic" = "ct_oriented_face", "time" = "ssprk3", "source" = "none", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "none", "checkpoint" = "none", "restore" = "none", "extensions" = "none", "positivity" = "strict_zero_floor" }
+
+[[recipes]]
+id = "R-STAGE-CPU-CURRENT-1"
+profile_id = "R-STAGE-CPU"
+stage = "current"
+status = "I"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "cartesian_structured", "dimensions" = 3, "boundary" = "caller_supplied_contract", "order" = "caller_supplied_transport", "quadrature" = "caller_supplied_integrals", "flux" = "hll", "magnetic" = "ct_oriented_face", "time" = "ssprk3_stage_adapter", "source" = "caller_supplied_contract", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "none", "checkpoint" = "none", "restore" = "array_rollback_not_file_restart", "extensions" = "caller_callbacks", "positivity" = "strict_zero_floor" }
+
+[[recipes]]
+id = "R-REFERENCE-1D-CPU-CURRENT-1"
+profile_id = "R-REFERENCE-1D-CPU"
+stage = "current"
+status = "I"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "cartesian_structured", "dimensions" = 1, "boundary" = "periodic_all", "order" = "muscl_mc2", "quadrature" = "reference_fv", "flux" = "hll", "magnetic" = "ct_oriented_face", "time" = "ssprk3_with_retry", "source" = "none", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "stdout_only", "checkpoint" = "none", "restore" = "array_rollback_not_file_restart", "extensions" = "none", "positivity" = "strict_zero_floor" }
+
+[[recipes]]
+id = "R-REFERENCE-2D-CPU-CURRENT-1"
+profile_id = "R-REFERENCE-2D-CPU"
+stage = "current"
+status = "I"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "cartesian_structured", "dimensions" = 2, "boundary" = "periodic_all", "order" = "muscl_mc2", "quadrature" = "reference_fv", "flux" = "hll", "magnetic" = "ct_oriented_face", "time" = "ssprk3_with_retry", "source" = "none", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "stdout_only", "checkpoint" = "none", "restore" = "array_rollback_not_file_restart", "extensions" = "none", "positivity" = "strict_zero_floor" }
+
+[[recipes]]
+id = "R-FACE-CUDA-COMPONENT-CURRENT-1"
+profile_id = "R-FACE-CUDA-COMPONENT"
+stage = "current"
+status = "I"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "local_face_adapter", "dimensions" = 0, "boundary" = "not_applicable", "order" = "caller_supplied_transport", "quadrature" = "area_and_edge_scaling", "flux" = "hll", "magnetic" = "ct_flux_projection_component", "time" = "not_applicable", "source" = "none", "precision" = "float64", "device" = "cuda", "mpi" = "serial", "field_io" = "not_applicable", "checkpoint" = "not_applicable", "restore" = "not_applicable", "extensions" = "not_applicable", "positivity" = "strict_zero_floor" }
+
+[[recipes]]
+id = "R1-CPU-1D-TARGET-1"
+profile_id = "R1-CPU-1D"
+stage = "target"
+status = "P"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "cartesian_structured", "dimensions" = 1, "boundary" = "periodic_all", "order" = "muscl_mc2", "quadrature" = "dimension_matched_fv", "flux" = "hll", "magnetic" = "ct_oriented_face", "time" = "ssprk3_with_global_retry", "source" = "none", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "model_adapter", "checkpoint" = "accepted_state_manifest", "restore" = "state_continuation_qualified", "extensions" = "checked_provider", "positivity" = "strict_recovery_with_retry" }
+
+[[recipes]]
+id = "R1-CPU-2D-TARGET-1"
+profile_id = "R1-CPU-2D"
+stage = "target"
+status = "P"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "cartesian_structured", "dimensions" = 2, "boundary" = "periodic_all", "order" = "muscl_mc2", "quadrature" = "dimension_matched_fv", "flux" = "hll", "magnetic" = "ct_oriented_face", "time" = "ssprk3_with_global_retry", "source" = "none", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "model_adapter", "checkpoint" = "accepted_state_manifest", "restore" = "state_continuation_qualified", "extensions" = "checked_provider", "positivity" = "strict_recovery_with_retry" }
+
+[[recipes]]
+id = "R1-CPU-3D-TARGET-1"
+profile_id = "R1-CPU-3D"
+stage = "target"
+status = "P"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "cartesian_structured", "dimensions" = 3, "boundary" = "periodic_all", "order" = "muscl_mc2", "quadrature" = "dimension_matched_fv", "flux" = "hll", "magnetic" = "ct_oriented_face", "time" = "ssprk3_with_global_retry", "source" = "none", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "model_adapter", "checkpoint" = "accepted_state_manifest", "restore" = "state_continuation_qualified", "extensions" = "checked_provider", "positivity" = "strict_recovery_with_retry" }
+
+[[recipes]]
+id = "R1-CARTESIAN-MPI-TARGET-1"
+profile_id = "R1-CARTESIAN-MPI"
+stage = "target"
+status = "P"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "cartesian_structured", "dimensions" = 3, "boundary" = "periodic_all", "order" = "muscl_mc2", "quadrature" = "dimension_matched_fv", "flux" = "hll", "magnetic" = "ct_oriented_face", "time" = "ssprk3_with_global_retry", "source" = "none", "precision" = "float64", "device" = "cpu", "mpi" = "cartesian_host_staged", "field_io" = "model_adapter", "checkpoint" = "accepted_state_manifest", "restore" = "state_continuation_qualified", "extensions" = "checked_provider", "positivity" = "strict_recovery_with_retry" }
+
+[[recipes]]
+id = "R1-CUDA-TARGET-1"
+profile_id = "R1-CUDA"
+stage = "target"
+status = "P"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "cartesian_structured", "dimensions" = 3, "boundary" = "periodic_all", "order" = "muscl_mc2", "quadrature" = "dimension_matched_fv", "flux" = "hll", "magnetic" = "ct_oriented_face", "time" = "ssprk3_with_global_retry", "source" = "none", "precision" = "float64", "device" = "cuda", "mpi" = "serial", "field_io" = "model_adapter", "checkpoint" = "accepted_state_manifest", "restore" = "state_continuation_qualified", "extensions" = "checked_provider", "positivity" = "strict_recovery_with_retry" }
+
+[[recipes]]
+id = "R1-ROCM-TARGET-1"
+profile_id = "R1-ROCM"
+stage = "target"
+status = "P"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "cartesian_structured", "dimensions" = 3, "boundary" = "periodic_all", "order" = "muscl_mc2", "quadrature" = "dimension_matched_fv", "flux" = "hll", "magnetic" = "ct_oriented_face", "time" = "ssprk3_with_global_retry", "source" = "none", "precision" = "float64", "device" = "rocm", "mpi" = "serial", "field_io" = "model_adapter", "checkpoint" = "accepted_state_manifest", "restore" = "state_continuation_qualified", "extensions" = "checked_provider", "positivity" = "strict_recovery_with_retry" }
+
+[[recipes]]
+id = "R1-FLOAT32-QUALIFIED-TARGET-1"
+profile_id = "R1-FLOAT32-QUALIFIED"
+stage = "target"
+status = "P"
+selection = { "equations" = "RMHD_ideal_flat", "eos" = "gamma_law_1_lt_gamma_le_2", "units" = "rmhd_c1_explicit_scales", "mesh" = "cartesian_structured", "dimensions" = 1, "boundary" = "periodic_all", "order" = "muscl_mc2", "quadrature" = "dimension_matched_fv", "flux" = "hll", "magnetic" = "ct_oriented_face", "time" = "ssprk3_with_global_retry", "source" = "none", "precision" = "float32_qualified", "device" = "cpu", "mpi" = "serial", "field_io" = "model_adapter", "checkpoint" = "accepted_state_manifest", "restore" = "state_continuation_qualified", "extensions" = "checked_provider", "positivity" = "strict_recovery_with_retry" }
+parameter_domain = "not_yet_calibrated_requires_profile_qualification"
+
+[[recipes]]
+id = "LOCAL-CPU-BOUNDARY-BUDGET-CURRENT-1"
+profile_id = "LOCAL-CPU-BOUNDARY-BUDGET"
+stage = "current"
+status = "V"
+selection = { "equations" = "classic_mhd_helper_contract", "eos" = "fixture_gamma_law", "units" = "fixture_explicit", "mesh" = "local_fixture", "dimensions" = 0, "boundary" = "not_applicable", "order" = "not_applicable", "quadrature" = "not_applicable", "flux" = "not_applicable", "magnetic" = "not_applicable", "time" = "not_applicable", "source" = "local_helper_only", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "not_applicable", "checkpoint" = "not_applicable", "restore" = "not_applicable", "extensions" = "not_applicable", "positivity" = "fixture_contract_only" }
+
+[[recipes]]
+id = "LOCAL-CPU-CARRIER-SOURCE-TRUST-CURRENT-1"
+profile_id = "LOCAL-CPU-CARRIER-SOURCE-TRUST"
+stage = "current"
+status = "V"
+selection = { "equations" = "classic_mhd_helper_contract", "eos" = "fixture_gamma_law", "units" = "fixture_explicit", "mesh" = "local_fixture", "dimensions" = 0, "boundary" = "not_applicable", "order" = "not_applicable", "quadrature" = "not_applicable", "flux" = "not_applicable", "magnetic" = "not_applicable", "time" = "not_applicable", "source" = "local_helper_only", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "not_applicable", "checkpoint" = "not_applicable", "restore" = "not_applicable", "extensions" = "not_applicable", "positivity" = "fixture_contract_only" }
+
+[[recipes]]
+id = "LOCAL-CPU-CARRIER-MIN-PROBE-CURRENT-1"
+profile_id = "LOCAL-CPU-CARRIER-MIN-PROBE"
+stage = "current"
+status = "V"
+selection = { "equations" = "classic_mhd_helper_contract", "eos" = "fixture_gamma_law", "units" = "fixture_explicit", "mesh" = "local_fixture", "dimensions" = 0, "boundary" = "not_applicable", "order" = "not_applicable", "quadrature" = "not_applicable", "flux" = "not_applicable", "magnetic" = "not_applicable", "time" = "not_applicable", "source" = "local_helper_only", "precision" = "float64", "device" = "cpu", "mpi" = "serial", "field_io" = "not_applicable", "checkpoint" = "not_applicable", "restore" = "not_applicable", "extensions" = "not_applicable", "positivity" = "fixture_contract_only" }
+

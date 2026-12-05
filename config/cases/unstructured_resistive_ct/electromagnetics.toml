@@ -1,0 +1,3 @@
+[physics]
+ct = true
+equations = "MHD"

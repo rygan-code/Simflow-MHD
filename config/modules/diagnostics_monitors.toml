@@ -1,0 +1,39 @@
+# Canonical module control template: diagnostics_monitors
+# Unified sub-feature configuration for runtime monitors, averaging, entropy, checks, CT audits, and captures.
+# Every monitoring/audit toggle defaults to false (zero allocation/kernel overhead when disabled).
+
+[time_average]
+average = false
+avg_density_weighted = false
+avg_step = 10
+avg_total = 1000
+
+[flow_monitors]
+entropy = false
+entropy_reference_density = 1.0
+diagnostic_interval = 100
+spectrum_interval = 0
+
+[runtime_checks]
+debug_nan = false
+debug_sync = false
+global_mass_audit = false
+evolution_witness = false
+
+[ct_audits]
+ct_lowbeta_diagnostics = false
+ct_positivity_diagnostics = false
+ct_energy_budget = false
+ct_energy_audit = false
+ct_local_energy_audit = false
+ct_point6_pressure_audit = false
+ct_carrier_positivity_probe = false
+ct_carrier_min_probe = false
+ct_carrier_face_diag = false
+
+[ct_capture]
+ct_em_flux_capture = false
+ct_em_final_write_report = false
+ct_producer_flux_capture = false
+ct_em_production_capture = false
+ct_interface_trace = false

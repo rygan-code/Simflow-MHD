@@ -223,55 +223,71 @@ function find_stencil(bid::Int, xc::Array{Float64,3}, yc::Array{Float64,3},
                       zc::Array{Float64,3}, x_t::Float64, y_t::Float64,
                       z_t::Float64, Nx::Int, Ny::Int, Nz::Int)
 
-    # 在 cell 中心网格中找包含目标点的 cell。
-    # cell 中心沿各轴单调（x 均匀；y,z 在块1-4 沿径向/周向单调）。
-    # 用二分/线性搜索找 i0 使得 xc[i0] <= x_t < xc[i0+1]，类似 j, k。
-
-    i0 = find_interval(view(xc, :, 1, 1), x_t, Nx)
-    # y, z 的间隔依赖 (j, k) 组合，不能简单取一维切片。
-    # 近似：先用 i0 平面上的 cell 中心，二维修正。
-    # 简化策略：取 i0 层，在 (j,k) 二维中找最近 cell，再取其 8 邻域。
-
-    # 取 i0 和 i0+1 两层（轴向三线性需 2 层）
-    i1 = min(i0 + 1, Nx)
-
-    # 在 i0 层找 (y_t, z_t) 的最近 cell (j0, k0)
+    dimensions = (Nx, Ny, Nz)
+    min(dimensions...) >= 1 || throw(ArgumentError("regridding requires nonempty coordinate axes"))
+    i0 = Nx == 1 ? 1 : find_interval(view(xc, :, 1, 1), x_t, Nx)
     j0, k0 = find_nearest_jk(view(yc, i0, :, :), view(zc, i0, :, :),
                               y_t, z_t, Ny, Nz)
-    j1 = min(j0 + 1, Ny)
-    k1 = min(k0 + 1, Nz)
+    upper = max.(dimensions .- 1, 1)
+    cell = [i0, min(j0, upper[2]), min(k0, upper[3])]
+    target = [x_t, y_t, z_t]
+    visited = Set{NTuple{3,Int}}()
+    while !(Tuple(cell) in visited)
+        push!(visited, Tuple(cell))
+        corners = [(min(cell[1] + di, Nx), min(cell[2] + dj, Ny), min(cell[3] + dk, Nz))
+            for dk in 0:1 for dj in 0:1 for di in 0:1]
+        positions = [coordinate[corner...] for coordinate in (xc, yc, zc), corner in corners]
+        local_point, weights = inverse_trilinear(positions, target; active=findall(>(1), collect(dimensions)))
+        next_cell = copy(cell)
+        for direction in 1:3
+            offset = local_point[direction] < -1e-10 ? -1 : local_point[direction] > 1 + 1e-10 ? 1 : 0
+            next_cell[direction] = clamp(cell[direction] + offset, 1, upper[direction])
+        end
+        if next_cell == cell
+            return TriLinearStencil(bid, cell..., weights)
+        end
+        cell = next_cell
+    end
+    throw(ArgumentError("could not locate regrid target $target in block $bid"))
+end
 
-    # 8 个节点的坐标（cell 中心，构成伪节点）
-    x000 = xc[i0, j0, k0]; x100 = xc[i1, j0, k0]
-    x010 = xc[i0, j1, k0]; x110 = xc[i1, j1, k0]
-    x001 = xc[i0, j0, k1]; x101 = xc[i1, j0, k1]
-    x011 = xc[i0, j1, k1]; x111 = xc[i1, j1, k1]
+function trilinear_weights(local_point)
+    axial, radial, angular = local_point
+    return ((1-axial)*(1-radial)*(1-angular), axial*(1-radial)*(1-angular),
+        (1-axial)*radial*(1-angular), axial*radial*(1-angular),
+        (1-axial)*(1-radial)*angular, axial*(1-radial)*angular,
+        (1-axial)*radial*angular, axial*radial*angular)
+end
 
-    y000 = yc[i0, j0, k0]; y100 = yc[i1, j0, k0]
-    y010 = yc[i0, j1, k0]; y110 = yc[i1, j1, k0]
-    y001 = yc[i0, j0, k1]; y101 = yc[i1, j0, k1]
-    y011 = yc[i0, j1, k1]; y111 = yc[i1, j1, k1]
-
-    z000 = zc[i0, j0, k0]; z100 = zc[i1, j0, k0]
-    z010 = zc[i0, j1, k0]; z110 = zc[i1, j1, k0]
-    z001 = zc[i0, j0, k1]; z101 = zc[i1, j0, k1]
-    z011 = zc[i0, j1, k1]; z111 = zc[i1, j1, k1]
-
-    # 三线性插值的局部坐标 (α, β, γ) ∈ [0,1]
-    # 解：x_t = x000·(1-α)(1-β)(1-γ) + ... + x111·αβγ
-    # 对非结构化 cell 中心，解析解困难。用中心差分近似求 (α,β,γ)：
-    α = clamp((x_t - x000) / (x100 - x000 + 1e-30), 0.0, 1.0)
-    β = clamp((y_t - y000) / (y010 - y000 + 1e-30), 0.0, 1.0)
-    γ = clamp((z_t - z000) / (z001 - z000 + 1e-30), 0.0, 1.0)
-
-    # 三线性权重
-    w000 = (1-α)*(1-β)*(1-γ); w100 = α*(1-β)*(1-γ)
-    w010 = (1-α)*β*(1-γ);     w110 = α*β*(1-γ)
-    w001 = (1-α)*(1-β)*γ;     w101 = α*(1-β)*γ
-    w011 = (1-α)*β*γ;         w111 = α*β*γ
-
-    return TriLinearStencil(bid, i0, j0, k0,
-                            (w000, w100, w010, w110, w001, w101, w011, w111))
+"""Invert the full cell mapping; boundary cells also provide linear extrapolation."""
+function inverse_trilinear(positions, target; active=[1, 2, 3])
+    origin = positions[:, 1]
+    relative_positions = positions .- origin
+    relative_target = target .- origin
+    scale = maximum(abs, relative_positions)
+    local_point = fill(0.5, 3)
+    if isempty(active)
+        norm(relative_target, Inf) == 0 || throw(ArgumentError("target outside singleton regrid cell"))
+        return local_point, trilinear_weights(local_point)
+    end
+    scale > 0 || throw(ArgumentError("degenerate regrid cell"))
+    for iteration in 1:24
+        weights = trilinear_weights(local_point)
+        residual = relative_positions * collect(weights) - relative_target
+        norm(residual, Inf) <= 1e-12 * scale && return local_point, weights
+        jacobian = zeros(3, 3)
+        for direction in 1:3
+            lower_point = copy(local_point)
+            upper_point = copy(local_point)
+            lower_point[direction] = 0
+            upper_point[direction] = 1
+            derivative = collect(trilinear_weights(upper_point)) - collect(trilinear_weights(lower_point))
+            jacobian[:, direction] = relative_positions * derivative
+        end
+        local_point[active] -= jacobian[:, active] \ residual
+        all(isfinite, local_point) || throw(ArgumentError("nonfinite regrid inverse mapping"))
+    end
+    throw(ArgumentError("regrid inverse mapping did not converge"))
 end
 
 

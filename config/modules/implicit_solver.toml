@@ -1,0 +1,14 @@
+# Canonical module control template: implicit_solver
+# LU-SGS, dual-time BDF2, and restarted GMRES solver controls on structured blocks.
+
+[structured.parameters]
+implicit = true
+implicit_solver = "lusgs"
+implicit_CFL = 10.0
+implicit_lusgs_sweeps = 1
+dual_time = false
+dual_time_sub_iters = 5
+dual_time_tol = 1.0e-3
+gmres_m = 10
+gmres_max_restarts = 2
+gmres_tol = 1.0e-3

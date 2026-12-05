@@ -1,5 +1,5 @@
 param(
-    [string]$Julia = "julia"
+    [string]$Julia = $(if ($env:JULIA_BIN) { $env:JULIA_BIN } else { "julia" })
 )
 
 $ErrorActionPreference = "Stop"

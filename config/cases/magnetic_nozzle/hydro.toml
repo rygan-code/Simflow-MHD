@@ -1,0 +1,15 @@
+[numerics]
+cfl = 0.15
+density_floor = 5.0e-17
+order = 7
+pressure_floor = 3.55e-7
+riemann = "rusanov"
+
+[physics]
+gamma = 1.6666666666666667
+gas_constant = 6118.306616940333
+wall_temperature = 1160451.8120000002
+
+[structured.parameters]
+"hybrid_ϕ1" = 0.01
+interface_filter_enabled = false

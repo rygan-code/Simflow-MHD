@@ -19,7 +19,7 @@ const BENCHMARK_VERIFIERS = Dict(
 const CASES = sort!(collect(keys(BENCHMARK_RUNNERS)))
 
 function print_usage()
-    println("OpenCFD-FVM benchmark suite")
+    println("Simflow benchmark suite")
     println("Usage: julia --project=. Benchmark/benchmark.jl [COMMAND] [CASE]")
     println("Commands:")
     println("  list            List runnable benchmarks")
@@ -35,12 +35,20 @@ function require_case(case_name)
     return normalized
 end
 
-function run_case(case_name)
+function run_case(case_name, forward_args::AbstractVector{<:AbstractString}=String[])
     normalized = require_case(case_name)
     runner = joinpath(
         PROJECT_ROOT, "run", "benchmarks", BENCHMARK_RUNNERS[normalized],
     )
-    return Base.include(Main, runner)
+    saved_args = copy(ARGS)
+    empty!(ARGS)
+    append!(ARGS, forward_args)
+    try
+        return Base.include(Main, runner)
+    finally
+        empty!(ARGS)
+        append!(ARGS, saved_args)
+    end
 end
 
 function verify_case(case_name)
@@ -50,7 +58,7 @@ function verify_case(case_name)
     ))
     verifier = joinpath(PROJECT_ROOT, "Benchmark", normalized, "verify.jl")
     Base.include(Main, verifier)
-    passed = getfield(Main, BENCHMARK_VERIFIERS[normalized])()
+    passed = Base.invokelatest(getfield(Main, BENCHMARK_VERIFIERS[normalized]))
     passed || error("benchmark $normalized verification failed")
     return true
 end
@@ -61,8 +69,8 @@ elseif ARGS[1] == "list"
     println(join(CASES, "\n"))
 elseif ARGS[1] == "run" && length(ARGS) >= 2
     case_name = ARGS[2]
-    deleteat!(ARGS, 1:2)
-    run_case(case_name)
+    forward_args = copy(ARGS[3:end])
+    run_case(case_name, forward_args)
 elseif ARGS[1] == "verify" && length(ARGS) == 2
     verify_case(ARGS[2])
 else

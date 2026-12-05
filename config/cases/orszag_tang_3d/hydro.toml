@@ -1,0 +1,23 @@
+[numerics]
+cfl = 0.3
+order = 7
+riemann = "rusanov"
+
+[physics]
+gamma = 1.6666666666666667
+gas_constant = 1.0
+
+[structured.parameters]
+"Linear_ϕ" = 1.0
+filtering = false
+filtering_interval = 10
+filtering_nonlinear = false
+filtering_rth = 1.0e-5
+filtering_s0 = 0.02
+gg_blend = 0.0
+"hybrid_ϕ1" = 0.01
+"hybrid_ϕ2" = 1.0
+"hybrid_ϕ3" = 10.0
+metric_ct_uniform_state = [1.0, 0.23, -0.17, 0.11, 1.0, 1.0, 0.0006838089284005472, -0.0004147693500134467, 0.0003250894905510798, 0.0]
+reconstruction = "conservative"
+weno_z = true

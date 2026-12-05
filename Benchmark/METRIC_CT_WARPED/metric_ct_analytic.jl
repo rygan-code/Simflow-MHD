@@ -1,11 +1,31 @@
 using LinearAlgebra
 using StaticArrays
 
+if !@isdefined(METRIC_CT_ALFVEN_S)
+    const METRIC_CT_ALFVEN_S = let
+        raw = lowercase(strip(get(ENV, "METRIC_CT_ALFVEN_S", "1.0")))
+        value = tryparse(Float64, raw)
+        (value === nothing || !isfinite(value) || !(value > 0.0)) ? 1.0 : value
+    end
+end
+
 @inline metric_ct_sqrt_mu0(::Type{T}) where {T<:AbstractFloat} =
     sqrt(T(4.0 * pi * 1.0e-7))
 
+@inline metric_ct_alfven_b0(::Type{T}) where {T<:AbstractFloat} =
+    T(METRIC_CT_ALFVEN_S) * metric_ct_sqrt_mu0(T)
+
+@inline metric_ct_alfven_rho0(::Type{T}) where {T<:AbstractFloat} =
+    T(METRIC_CT_ALFVEN_S)^2
+
 @inline metric_ct_alfven_default_amplitude(::Type{T}) where {T<:AbstractFloat} =
-    T(1.0e-3) * metric_ct_sqrt_mu0(T)
+    T(1.0e-3) * metric_ct_alfven_b0(T)
+
+@inline function metric_ct_alfven_velocity_scale(::Type{T}) where {T<:AbstractFloat}
+    # Preserve the original S=1 high-beta reference exactly.  The low-beta
+    # parameterization uses the physical Alfven relation v = -B_y/B0.
+    return METRIC_CT_ALFVEN_S == 1.0 ? one(T) : inv(metric_ct_alfven_b0(T))
+end
 
 @inline function metric_ct_alfven_primitive(
     x::T, time::T, rg::T, amplitude::T,
@@ -13,11 +33,13 @@ using StaticArrays
     phase = x - time
     by = amplitude * sin(phase)
     bz = amplitude * cos(phase)
-    background = metric_ct_sqrt_mu0(T)
-    rho = one(T)
+    background = metric_ct_alfven_b0(T)
+    rho = metric_ct_alfven_rho0(T)
     pressure = one(T)
+    velocity_scale = metric_ct_alfven_velocity_scale(T)
     return SVector{10,T}(
-        rho, zero(T), -by, -bz, pressure, pressure/(rho*rg),
+        rho, zero(T), -by*velocity_scale, -bz*velocity_scale,
+        pressure, pressure/(rho*rg),
         background, by, bz, zero(T),
     )
 end
@@ -26,7 +48,7 @@ end
     x::T, y::T, time::T, amplitude::T,
 ) where {T}
     phase = x - time
-    background = metric_ct_sqrt_mu0(T)
+    background = metric_ct_alfven_b0(T)
     return SVector{3,T}(
         zero(T), amplitude*sin(phase), background*y + amplitude*cos(phase),
     )

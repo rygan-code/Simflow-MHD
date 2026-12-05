@@ -1,0 +1,8 @@
+[physics]
+ct = true
+equations = "MHD"
+
+[structured.parameters]
+B0 = 0.0003362994729838757
+cr_glm = 0.18
+ct_first_order_flux_correction = true

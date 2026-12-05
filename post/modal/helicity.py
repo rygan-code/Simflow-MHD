@@ -8,8 +8,8 @@ helicity.py - 螺旋度分辨分析（用户核心增量①）
     3. G5 验证: 无旋参考场 E⁺ ≈ E⁻ (mirror-symmetric)
 
 涡量计算: 从速度 Fourier 系数 û_m(r,x) 重建 ω̂_m = ∇×u 在圆柱坐标:
-    ω_x = (1/r) ∂(r·u_θ)/∂r
-    ω_r = -∂u_θ/∂x
+    ω_x = (1/r) [∂(r·u_θ)/∂r - i*m*u_r]
+    ω_r = i*m*u_x/r - ∂u_θ/∂x
     ω_θ = ∂u_r/∂x - ∂u_x/∂r
     对每个周向模态 m，径向导数用中心差分，轴向导数用谱方法（FFT）。
 
@@ -21,6 +21,7 @@ helicity.py - 螺旋度分辨分析（用户核心增量①）
 """
 
 import numpy as np
+from fourier import modal_weights
 
 
 def compute_vorticity_spectral(u_hat, r_grid, x_grid):
@@ -28,8 +29,8 @@ def compute_vorticity_spectral(u_hat, r_grid, x_grid):
     从速度 Fourier 系数 û_m(r,x) 重建涡量 ω̂_m(r,x)。
 
     圆柱坐标涡量（每个周向模态 m）:
-        ω_x = (1/r) ∂(r·u_θ)/∂r
-        ω_r = -∂u_θ/∂x
+        ω_x = (1/r) [∂(r·u_θ)/∂r - i*m*u_r]
+        ω_r = i*m*u_x/r - ∂u_θ/∂x
         ω_θ = ∂u_r/∂x - ∂u_x/∂r
 
     径向导数: 中心差分（轴心特殊处理）
@@ -67,24 +68,23 @@ def compute_vorticity_spectral(u_hat, r_grid, x_grid):
 
             # 径向导数: 中心差分（轴心 r=0 特殊处理）
             def d_dr(field):
-                deriv = np.zeros_like(field)
-                # 内部点：中心差分
-                deriv[1:-1, :] = (field[2:, :] - field[:-2, :]) / (
-                    r_grid[2:] - r_grid[:-2]
-                )[:, np.newaxis]
-                # 边界：单侧差分
-                deriv[0, :] = (field[1, :] - field[0, :]) / (r_grid[1] - r_grid[0])
-                deriv[-1, :] = (field[-1, :] - field[-2, :]) / (r_grid[-1] - r_grid[-2])
-                return deriv
+                return np.gradient(field, r_grid, axis=0, edge_order=min(2, nrad - 1))
 
-            r_safe = np.where(r_grid > 1e-10, r_grid, 1e-10)
+            def divide_radius(numerator):
+                quotient = np.zeros_like(numerator)
+                np.divide(numerator, r_grid[:, None], out=quotient,
+                          where=r_grid[:, None] != 0)
+                on_axis = r_grid == 0
+                if np.any(on_axis):
+                    quotient[on_axis] = d_dr(numerator)[on_axis]
+                return quotient
 
             # ω_x = (1/r) ∂(r·u_θ)/∂r
-            r_uth = r_safe[:, np.newaxis] * uth
-            omega_hat[t, m, :, :, 0] = d_dr(r_uth) / r_safe[:, np.newaxis]
+            r_uth = r_grid[:, np.newaxis] * uth
+            omega_hat[t, m, :, :, 0] = divide_radius(d_dr(r_uth) - 1j * m * ur)
 
             # ω_r = -∂u_θ/∂x
-            omega_hat[t, m, :, :, 1] = -d_dx(uth)
+            omega_hat[t, m, :, :, 1] = divide_radius(1j * m * ux) - d_dx(uth)
 
             # ω_θ = ∂u_r/∂x - ∂u_x/∂r
             omega_hat[t, m, :, :, 2] = d_dx(ur) - d_dr(ux)
@@ -101,7 +101,7 @@ def modal_helicity(u_hat, omega_hat, r_grid, x_grid, theta_grid):
         H: [Nt, nmodes] 体积积分螺旋度
     """
     Nt, nmodes, nrad, nx, ncomp = u_hat.shape
-    dtheta = theta_grid[1] - theta_grid[0]
+    angular_weight = modal_weights(nmodes, theta_grid)
     dx = x_grid[1] - x_grid[0]
     dr = np.gradient(r_grid)
 
@@ -112,11 +112,8 @@ def modal_helicity(u_hat, omega_hat, r_grid, x_grid, theta_grid):
     dot = np.sum(u_hat * np.conj(omega_hat), axis=-1)  # [Nt,nm,nr,nx]
     h = np.real(dot)
 
-    # 体积积分: ∫ h · r dr dθ dx
-    # 每个模态 m 的体积元含因子 2π（周向积分，m=0 为 2π，m>0 为 π·2... 实际上
-    # 对实场，Parseval: ∫_0^{2π} u_m·ω_m dθ = 2π Re(û_m ω̂_m^*) for all m）
-    vol_factor = (r_grid[:, np.newaxis] * dr[:, np.newaxis] * dtheta * dx)
-    H = np.sum(h * vol_factor[np.newaxis, np.newaxis, :, :], axis=(2, 3))
+    vol_factor = (r_grid[:, np.newaxis] * dr[:, np.newaxis] * dx)
+    H = angular_weight[None, :] * np.sum(h * vol_factor[np.newaxis, np.newaxis, :, :], axis=(2, 3))
 
     return h, H
 
@@ -141,8 +138,7 @@ def helical_decomposition(u_hat, r_grid, x_grid, theta_grid):
     dx = x_grid[1] - x_grid[0]
     kx = np.fft.fftfreq(nx, d=dx) * 2 * np.pi  # [nx]
 
-    # 时间平均
-    u_mean = np.mean(u_hat, axis=0)  # [nmodes, nrad, nx, 3]
+    u_spectral = np.fft.fft(u_hat, axis=3, norm="forward")
 
     E_plus = np.zeros((nmodes, nx))
     E_minus = np.zeros((nmodes, nx))
@@ -156,10 +152,13 @@ def helical_decomposition(u_hat, r_grid, x_grid, theta_grid):
                 k_theta = m / r
                 k_mag = np.sqrt(kx_i**2 + k_theta**2)
                 if k_mag < 1e-10:
+                    zero_energy = np.mean(np.sum(np.abs(u_spectral[:, m, ir, ix, :])**2, axis=-1))
+                    E_plus[m, ix] += 0.5 * zero_energy
+                    E_minus[m, ix] += 0.5 * zero_energy
                     continue
 
                 # 速度向量 (u_x, u_r, u_θ) 在该点
-                u_vec = u_mean[m, ir, ix, :]  # [3] 复数
+                u_vec = u_spectral[:, m, ir, ix, :]
 
                 # 螺旋投影:
                 # 对波矢 k，构造两个正交横向极化基，
@@ -178,7 +177,7 @@ def helical_decomposition(u_hat, r_grid, x_grid, theta_grid):
                 k_hat = np.array([kx_i, 0, k_theta]) / k_mag
 
                 # 速度的横向分量（垂直于 k）
-                u_dot_k = np.sum(u_vec * k_hat)
+                u_dot_k = np.sum(u_vec * k_hat, axis=-1, keepdims=True)
                 u_perp = u_vec - u_dot_k * k_hat
 
                 # 正/负螺旋投影: u⁺ = (u_perp + i (k_hat × u_perp))/2
@@ -188,8 +187,8 @@ def helical_decomposition(u_hat, r_grid, x_grid, theta_grid):
                 u_plus = 0.5 * (u_perp + 1j * kxu)
                 u_minus = 0.5 * (u_perp - 1j * kxu)
 
-                E_plus[m, ix] += np.real(np.sum(np.abs(u_plus)**2))
-                E_minus[m, ix] += np.real(np.sum(np.abs(u_minus)**2))
+                E_plus[m, ix] += np.mean(np.sum(np.abs(u_plus)**2, axis=-1))
+                E_minus[m, ix] += np.mean(np.sum(np.abs(u_minus)**2, axis=-1))
 
     return E_plus, E_minus
 

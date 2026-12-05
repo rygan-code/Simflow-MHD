@@ -1,0 +1,20 @@
+[ct_audits]
+ct_positivity_diagnostics = true
+
+[ct_capture]
+
+[flow_monitors]
+diagnostic_file = ""
+diagnostic_interval = 1
+snapshot_checkpoints = false
+snapshot_times = [0.5, 1.0, 2.0, 3.0, 4.0]
+
+[runtime_checks]
+debug_nan = true
+debug_sync = false
+
+[time_average]
+average = false
+avg_density_weighted = false
+avg_step = 10
+avg_total = 1000

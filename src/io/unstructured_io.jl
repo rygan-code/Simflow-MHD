@@ -1,8 +1,8 @@
-# unstruct_io.jl — VTK output for unstructured FVM
+# unstructured_io.jl — VTK output for unstructured FVM
 # Part of the second-order unstructured FVM branch
 #
 # Shared infrastructure (must be included BEFORE this file):
-#   gpu_backend.jl, physics.jl, unstruct_mesh.jl
+#   gpu_backend.jl, case-module physics constants, unstructured_mesh.jl
 #
 # Writes VTK XML UnstructuredGrid format (.vtu) for visualization
 # in ParaView. Cell data includes ρ, u, v, w, p, T.
@@ -11,15 +11,49 @@
 # Write VTK UnstructuredGrid (.vtu)
 # ═════════════════════════════════════════════════════════════
 
+function _unstructured_vtk_faces(block)
+    coordinates = (Array(block.node_x), Array(block.node_y), Array(block.node_z))
+    normals = (Array(block.face_nx), Array(block.face_ny), Array(block.face_nz))
+    cell_offsets = Array(block.cell_face_offset)
+    cell_faces = Array(block.cell_face_list)
+    cell_signs = Array(block.cell_face_sign)
+    node_offsets = Array(block.face_node_offset)
+    face_nodes = Array(block.face_node_list)
+    topology = Vector{Vector{Vector{Int}}}(undef, block.ncell)
+    for cell_id in 1:block.ncell
+        faces = Vector{Int}[]
+        for entry in cell_offsets[cell_id]:cell_offsets[cell_id+1]-1
+            face_id = cell_faces[entry]
+            nodes = collect(face_nodes[node_offsets[face_id]:node_offsets[face_id+1]-1])
+            length(nodes) >= 3 || error("VTK face $face_id has fewer than three nodes")
+            origin = ntuple(axis -> coordinates[axis][nodes[1]], 3)
+            area_vector = zeros(eltype(coordinates[1]), 3)
+            for vertex in 2:length(nodes)-1
+                first_edge = ntuple(axis -> coordinates[axis][nodes[vertex]]-origin[axis], 3)
+                second_edge = ntuple(axis -> coordinates[axis][nodes[vertex+1]]-origin[axis], 3)
+                area_vector[1] += first_edge[2]*second_edge[3]-first_edge[3]*second_edge[2]
+                area_vector[2] += first_edge[3]*second_edge[1]-first_edge[1]*second_edge[3]
+                area_vector[3] += first_edge[1]*second_edge[2]-first_edge[2]*second_edge[1]
+            end
+            orientation = cell_signs[entry] * sum(
+                area_vector[axis]*normals[axis][face_id] for axis in 1:3)
+            isfinite(orientation) && !iszero(orientation) ||
+                error("VTK face $face_id has degenerate geometry")
+            orientation < 0 && reverse!(nodes)
+            push!(faces, nodes)
+        end
+        topology[cell_id] = faces
+    end
+    return topology
+end
+
 function write_vtu(block::UnstructBlock, filepath::String, tt::Int)
     # Pull data to host
     node_x = Array(block.node_x)
     node_y = Array(block.node_y)
     node_z = Array(block.node_z)
     Q_h = Array(block.Q)
-    face_node_offset = Array(block.face_node_offset)
-    face_node_list = Array(block.face_node_list)
-    face_L = Array(block.face_L)
+    cell_faces = _unstructured_vtk_faces(block)
 
     nnode = block.nnode
     ncell = block.ncell
@@ -47,31 +81,7 @@ function write_vtu(block::UnstructBlock, filepath::String, tt::Int)
         # Cells: connectivity + offsets + types
         println(io, """      <Cells>""")
 
-        # Connectivity: for each cell, list the face nodes (deduplicated)
-        # We reconstruct cell-node connectivity from faces.
-        # For a hex cell, we output 8 nodes; for tet, 4; etc.
-        # Simplest: use the faces of each cell to extract unique nodes.
-        cell_face_offset = Array(block.cell_face_offset)
-        cell_face_list = Array(block.cell_face_list)
-        cell_face_sign = Array(block.cell_face_sign)
-        face_node_list_h = face_node_list
-
-        # Build cell→node list
-        cell_nodes = [Int[] for _ in 1:ncell]
-        for c in 1:ncell
-            f_start = cell_face_offset[c]
-            f_end = cell_face_offset[c+1] - 1
-            nodes_set = Set{Int}()
-            for fi in f_start:f_end
-                f = cell_face_list[fi]
-                fn_start = face_node_offset[f]
-                fn_end = face_node_offset[f+1] - 1
-                for ni in fn_start:fn_end
-                    push!(nodes_set, face_node_list_h[ni])
-                end
-            end
-            cell_nodes[c] = sort(collect(nodes_set))
-        end
+        cell_nodes = [unique(reduce(vcat, faces)) for faces in cell_faces]
 
         # Connectivity
         println(io, """        <DataArray type="Int32" Name="connectivity" format="ascii">""")
@@ -94,17 +104,29 @@ function write_vtu(block::UnstructBlock, filepath::String, tt::Int)
         println(io)
         println(io, """        </DataArray>""")
 
-        # Types (VTK_HEXAHEDRON=12, VTK_TETRA=10, VTK_WEDGE=13, etc.)
         println(io, """        <DataArray type="UInt8" Name="types" format="ascii">""")
-        for c in 1:ncell
-            nn = length(cell_nodes[c])
-            vtype = if nn == 8; 12      # VTK_HEXAHEDRON
-            elseif nn == 4; 10          # VTK_TETRA
-            elseif nn == 6; 13          # VTK_WEDGE
-            elseif nn == 5; 14          # VTK_PYRAMID
-            else; 7                     # VTK_POLYGON (fallback)
+        for cell_id in 1:ncell
+            print(io, 42, " ")
+        end
+        println(io)
+        println(io, """        </DataArray>""")
+        println(io, """        <DataArray type="Int32" Name="faces" format="ascii">""")
+        for faces in cell_faces
+            print(io, length(faces), " ")
+            for nodes in faces
+                print(io, length(nodes), " ")
+                for node_id in nodes
+                    print(io, node_id-1, " ")
+                end
             end
-            print(io, vtype, " ")
+            println(io)
+        end
+        println(io, """        </DataArray>""")
+        println(io, """        <DataArray type="Int32" Name="faceoffsets" format="ascii">""")
+        face_offset = 0
+        for faces in cell_faces
+            face_offset += 1 + sum(nodes -> 1+length(nodes), faces)
+            print(io, face_offset, " ")
         end
         println(io)
         println(io, """        </DataArray>""")

@@ -2,7 +2,7 @@ using HDF5
 using Printf
 
 # =============================================================================
-# OpenCFD-FVM: Fast Mesh-to-Mesh Checkpoint Interpolation
+# Simflow: Fast Mesh-to-Mesh Checkpoint Interpolation
 #
 # Optimized: Precomputes 2D (j,k) mapping table once per block using
 # the first axial station, then reuses for all 512 stations.
@@ -266,7 +266,7 @@ end
 
 function main()
     println("═" ^ 60)
-    println("  Flame3D: Fast Physical-Space Mesh Interpolation")
+    println("  Simflow: Fast Physical-Space Mesh Interpolation")
     println("═" ^ 60)
     println("  Old mesh: $MESH_OLD_DIR")
     println("  New mesh: $MESH_NEW_DIR")

@@ -1,0 +1,14 @@
+# Canonical module control template: electromagnetics
+# Ideal MHD, Constrained Transport (CT), GLM divergence cleaning, and external field controls.
+
+[physics]
+equations = "MHD"
+ct = true
+
+[structured.parameters]
+cr_glm = 0.18
+ct_emf_scheme = 2
+ct_characteristic_reconstruction = 2
+ct_first_order_flux_correction = false
+external_magnetic_field = false
+external_magnetic_background_splitting = false

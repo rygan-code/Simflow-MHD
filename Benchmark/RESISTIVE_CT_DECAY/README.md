@@ -10,6 +10,14 @@ The exact resistive solution is `A(t) = A(0) exp(-eta k^2 t)`.  The test
 checks the projected amplitude, conversion of magnetic energy into internal
 energy, global total-energy conservation, and face-flux divergence.
 
+The executable loads [the native case configuration](../../config/cases/resistive_ct_decay/case.toml)
+and calls `Simflow.run_case!`. Its vector-potential initializer and acceptance
+hook live in [the case extension](../../config/extensions/resistive_ct_decay.jl).
+Environment options are decoded by the executable into canonical case fields;
+the numerical and diagnostic code receives explicit settings.
+Use `--validate-only` to check the case without advancing it, or set
+`OPENCFD_DEVICE=cpu` to select the CPU backend.
+
 Run from the project root:
 
 ```powershell

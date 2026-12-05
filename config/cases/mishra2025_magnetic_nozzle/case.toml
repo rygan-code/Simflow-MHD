@@ -1,0 +1,38 @@
+initializer = "Mishra2025MagneticNozzle"
+name = "mishra2025_magnetic_nozzle"
+
+[backend]
+device = "cpu"
+mesh_type = "structured"
+
+[mesh]
+kind = "hdf5"
+path = "cases/mishra2025_magnetic_nozzle/mesh"
+
+[modules]
+enabled = ["hydro", "electromagnetics", "flow_control_sources", "diagnostics_monitors"]
+
+[output]
+directory = "PLT"
+write = true
+
+[parallel]
+enabled = true
+gpu_aware = false
+partitioner = "auto"
+
+[structured]
+extensions = ["config/extensions/magnetic_nozzle_field.jl"]
+ghost_width = 4
+periodic = [false, false, true]
+precision = "float64"
+
+    [structured.parameters]
+    R0 = 0.2
+    cache_metrics = true
+    dt = 1.0e-7
+
+[time]
+final_time = 1.0e-6
+max_steps = 2000
+output_interval = 100

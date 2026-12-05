@@ -1,0 +1,10 @@
+[physics]
+ct = true
+equations = "MHD"
+
+[structured.parameters]
+cr_glm = 0.18
+ct_emf_scheme = 7
+ct_first_order_flux_correction = true
+ct_point6_homogeneous_axes = [false, false, true]
+ct_weno7_sg07_selective_only = true

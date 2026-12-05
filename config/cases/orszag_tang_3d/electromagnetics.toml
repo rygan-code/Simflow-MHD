@@ -1,0 +1,6 @@
+[physics]
+ct = false
+equations = "MHD"
+
+[structured.parameters]
+cr_glm = 0.18

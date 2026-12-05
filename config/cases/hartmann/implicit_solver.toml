@@ -1,0 +1,10 @@
+
+[structured.parameters]
+dual_time = false
+dual_time_sub_iters = 5
+dual_time_tol = 0.001
+implicit = true
+implicit_CFL = 10.0
+implicit_CFL_max = 25000.0
+implicit_CFL_ramp_steps = 2000
+implicit_lusgs_sweeps = 1

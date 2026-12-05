@@ -1,0 +1,22 @@
+const BENCHMARK_CASE = (
+    name="TGV",
+    mesh="Benchmark/TGV/tgv_mesh.h5",
+    gamma=1.4,
+    gas_constant=1.0,
+    wall_temperature=0.0,
+    sutherland_temperature=1.0,
+    sutherland_constant=(0.1 / 1600.0) * (1.0 / 1.4 + 1.0) / ((1.0 / 1.4)^1.5),
+    periodic=(true, true, true),
+    boundary_types=(2,2,2,2,2,2),
+    cfl=0.5,
+    final_time=1.2,
+    max_steps=12000,
+    output_interval=100,
+    viscous=true,
+    viscous_order=6,
+    riemann_id=1,
+    characteristic=true,
+    initial_state_mode=:quadrature6,
+    write_output=false,
+)
+include(joinpath(@__DIR__, "_structured_single_block.jl"))

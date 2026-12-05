@@ -1,7 +1,7 @@
 using HDF5
 
 if !isdefined(@__MODULE__, :StructuredFaceFrame)
-    include(joinpath(@__DIR__, "..", "..", "src", "core", "structured_interface_transform.jl"))
+    include(joinpath(@__DIR__, "..", "..", "src", "mesh", "topology", "structured_interface_transform.jl"))
 end
 
 include(joinpath(@__DIR__, "mesh_quality.jl"))

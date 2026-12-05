@@ -1,8 +1,8 @@
 # =============================================================================
 #  modal_hook.jl - 在线模态分解钩子（in_situ_post_process）
 #
-#  由 run 脚本 include 后，在 Main 作用域定义 in_situ_post_process。
-#  求解器在 solver.jl:3527 通过 isdefined(Main, :in_situ_post_process) 调用。
+#  由 run 脚本或 structured.extensions 在当前 case 模块内 include。
+#  求解器在相同模块调用 in_situ_post_process。
 #
 #  触发时机：RK3 完成后、activeTime += current_dt 之前。
 #  此时 b.Q 是新解 U^{n+1}；时间戳用 activeTime + current_dt。
@@ -42,10 +42,10 @@ function _ensure_initialized(blocks)
     end
 
     # 获取 mesh_dir：run 脚本中定义的 const
-    mesh_dir = Main.mesh_dir
-    @printf("[modal] 初始化重采样映射表 (mesh_dir=%s)...\n", mesh_dir)
+    mesh_directory = getfield(@__MODULE__, :mesh_dir)
+    @printf("[modal] 初始化重采样映射表 (mesh_dir=%s)...\n", mesh_directory)
     t0 = time_ns()
-    _modal_state[:rmap] = build_regrid_map(mesh_dir)
+    _modal_state[:rmap] = build_regrid_map(mesh_directory)
     t_init = (time_ns() - t0) / 1e9
     rmap = _modal_state[:rmap]
     @printf("[modal] 映射表就绪 (%.2fs): nx=%d ntheta=%d nrad=%d\n",
@@ -162,9 +162,9 @@ function in_situ_post_process(tt, activeTime, current_dt, blocks,
         fur = FFTW.rfft(view(ur_cyl, ix, :, ir))
         futh= FFTW.rfft(view(uth_cyl,ix, :, ir))
         for m in 1:nmodes
-            u_hat[m, ir, ix]   = fu[m]
-            ur_hat[m, ir, ix]  = fur[m]
-            uth_hat[m, ir, ix] = futh[m]
+            u_hat[m, ir, ix]   = fu[m] / ntheta
+            ur_hat[m, ir, ix]  = fur[m] / ntheta
+            uth_hat[m, ir, ix] = futh[m] / ntheta
         end
     end
 
@@ -176,6 +176,8 @@ function in_situ_post_process(tt, activeTime, current_dt, blocks,
             attrs(f)["time"] = Float64(t_stamp)
             attrs(f)["step"] = Int(tt)
             attrs(f)["dt"]   = Float64(current_dt)
+            attrs(f)["fourier_normalization"] = "forward"
+            attrs(f)["coefficient_axis_order"] = "x,radius,mode"
 
             # 网格信息
             f["r_grid"]    = collect(rmap.r_grid)

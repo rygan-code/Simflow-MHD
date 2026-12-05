@@ -2,7 +2,7 @@ using HDF5
 using Printf
 
 # =============================================================================
-# OpenCFD-FVM: Checkpoint Interpolation from MESH_LEN15 to MESH_LEN15_COARSE
+# Simflow: Checkpoint Interpolation from MESH_LEN15 to MESH_LEN15_COARSE
 # =============================================================================
 
 const Nblocks = 5

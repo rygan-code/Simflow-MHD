@@ -1,0 +1,10 @@
+[physics]
+prandtl = 0.71
+viscous = true
+
+[structured.parameters]
+C_s = 0.1
+T_s = 1.0e-10
+viscous_order = 2
+wall_perturbation = false
+wall_perturbation_type = 0

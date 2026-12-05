@@ -1,0 +1,23 @@
+[physics]
+ct = true
+equations = "MHD"
+
+[structured.parameters]
+axis_inlet_dielectric_zero_gradient_velocity = true
+ct_axis_inlet_dielectric_zero_tangential_emf = false
+ct_emf_scheme = 2
+ct_fofc_max_iterations = 12
+ct_split_energy_closure = true
+external_magnetic_background_splitting = true
+external_magnetic_field = true
+isothermal_mhd = false
+magnetic_nozzle_B0 = 0.0125
+magnetic_nozzle_T0 = 58022.5906
+magnetic_nozzle_coil_center = 0.0
+magnetic_nozzle_coil_length = 2.0e-5
+magnetic_nozzle_coil_radius = 0.000125
+magnetic_nozzle_coil_turns = 1
+magnetic_nozzle_initial_density = 2.0563911999999998e-5
+magnetic_nozzle_initial_velocity = 5268.0
+magnetic_nozzle_inlet_velocity = 5268.0
+magnetic_nozzle_rho0 = 2.0563911999999998e-5

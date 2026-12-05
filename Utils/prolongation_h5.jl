@@ -2,7 +2,7 @@ using HDF5
 using Printf
 
 # =============================================================================
-# OpenCFD-FVM-CUDA: Offline Coarse-to-Fine Grid Prolongation
+# Simflow: Offline Coarse-to-Fine Grid Prolongation
 # 
 # Usage:
 # Run this script directly with `julia prolongation_h5.jl`.
@@ -109,7 +109,7 @@ function prolongate_block(bid::Int)
     end
     
     # 5. Populate Ghost cells with zero-gradient copy
-    # Actual boundaries will be enforced automatically by OpenCFD-FVM `fillGhost` upon restart loading.
+    # Actual boundaries will be enforced automatically by Simflow `fillGhost` upon restart loading.
     for n in 1:Nprim
         for g in 1:NG
             Q_f[g, :, :, n] .= Q_f[NG+1, :, :, n]
@@ -148,7 +148,7 @@ end
 
 function main()
     println("=========================================================")
-    println(" Flame3D / OpenCFD-FVM : Static Coarse->Fine Interpolator")
+    println(" Simflow : Static Coarse->Fine Interpolator")
     println("=========================================================")
     for bid in 0:(Nblocks-1)
         prolongate_block(bid)

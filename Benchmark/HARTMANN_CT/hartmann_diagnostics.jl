@@ -2,7 +2,7 @@ using DelimitedFiles
 using Printf
 
 if !@isdefined(MHD_SI_UNITS_LOADED)
-    include(joinpath(@__DIR__, "..", "..", "src", "core", "mhd_units.jl"))
+    include(joinpath(@__DIR__, "..", "..", "src", "core", "state", "mhd_units.jl"))
 end
 
 function hartmann_analytic_profiles(y, bulk_velocity, half_height, b0, mu, eta)
@@ -78,7 +78,8 @@ function hartmann_relative_errors(numerical, exact, weights; scale=maximum(abs, 
     return (l1=l1, l2=l2, linf=linf)
 end
 
-function verify_hartmann_ct(block; output_dir=@__DIR__)
+function verify_hartmann_ct(block; output_dir=@__DIR__,
+                            max_u_l2=0.08, max_b_l2=0.15, max_divb=1.0e-11)
     y, velocity, magnetic, weights, bulk_velocity = hartmann_profile(block)
     mu = get_viscosity(FT(Tw))
     exact_velocity, exact_magnetic, hartmann = hartmann_analytic_profiles(
@@ -113,9 +114,6 @@ function verify_hartmann_ct(block; output_dir=@__DIR__)
         magnetic_errors.l1, magnetic_errors.l2, magnetic_errors.linf)
     @printf("divB_L2=%.8e divB_Linf=%.8e\n", divb_l2, divb_linf)
 
-    max_u_l2 = parse(Float64, get(ENV, "HARTMANN_CT_MAX_U_L2", "0.08"))
-    max_b_l2 = parse(Float64, get(ENV, "HARTMANN_CT_MAX_B_L2", "0.15"))
-    max_divb = parse(Float64, get(ENV, "HARTMANN_CT_MAX_DIVB", "1e-11"))
     velocity_errors.l2 <= max_u_l2 || error(
         "Hartmann velocity L2 error $(velocity_errors.l2) exceeds $max_u_l2",
     )

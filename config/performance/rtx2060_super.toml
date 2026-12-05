@@ -1,0 +1,43 @@
+[metadata]
+backend = "CUDA"
+device = "NVIDIA GeForce RTX 2060 SUPER"
+capability = "7.5.0"
+julia = "1.12.1"
+cuda_jl = "5.10.1"
+captured_at = "2026-07-19"
+collector = ".superpowers/sdd/weno7-kernel-resources.jl"
+
+[gates]
+max_register_growth_fraction = 0.05
+max_kernel_time_regression_fraction = 0.03
+max_end_to_end_regression_fraction = 0.02
+max_compile_time_regression_fraction = 0.10
+forbid_occupancy_drop = true
+forbid_new_spills = true
+
+[suite]
+tests_passed = 15933
+tests_total = 15933
+elapsed_seconds = 518.5
+
+[kernels.ct_weno7_midpoint]
+registers = 138
+threads = 256
+occupancy = 0.25
+suggested_threads = 384
+max_threads = 384
+spill_bytes = 0
+
+[kernels.ct_weno7_line]
+registers = 102
+threads = 256
+occupancy = 0.50
+suggested_threads = 512
+max_threads = 512
+spill_bytes = 0
+
+[allocations.ct_weno7_n48]
+cache_bytes = 14751744
+scratch_bytes = 1481544
+diagnostic_bytes = 40
+total_bytes = 16233328

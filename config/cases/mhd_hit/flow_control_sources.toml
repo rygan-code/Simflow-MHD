@@ -1,0 +1,6 @@
+
+[structured.parameters]
+Omega_x = 0.0
+flow_forcing = false
+forcing_mode = 0
+hit_forcing_A = 0.1
